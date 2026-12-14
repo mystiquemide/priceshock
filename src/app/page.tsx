@@ -1,29 +1,27 @@
-export default function Home() {
+import { Suspense } from "react"
+import { PricingWorkspace } from "@/components/workspace/pricing-workspace"
+
+export default function HomePage() {
   return (
-    <main className="mx-auto max-w-4xl px-4 pt-28 pb-16">
-      <p className="text-xs font-mono uppercase tracking-wider text-sky-400">
-        Built for Netlify Unwrapped | Netlify Database + AI Gateway
-      </p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight text-white">
-        PriceShock
-      </h1>
-      <p className="mt-4 max-w-2xl text-base text-gray-400">
-        See the bill shock and what capping it costs before you ship the price.
-        Deterministic Postgres SQL bill-shock simulation for SaaS seat-to-hybrid
-        pricing migrations, paired with a cached 3-model buyer panel via Netlify
-        AI Gateway.
-      </p>
-      <div className="mt-8 rounded-md border border-gray-800 bg-gray-900/60 p-4 font-mono text-xs text-gray-300">
-        <p className="text-gray-400">Live Backend APIs:</p>
-        <ul className="mt-2 space-y-1">
-          <li>GET /api/health</li>
-          <li>GET /api/cohorts | POST /api/cohorts | DELETE /api/cohorts</li>
-          <li>POST /api/simulate</li>
-          <li>GET /api/scenarios | POST /api/scenarios | GET /api/scenarios/[id]</li>
-          <li>POST /api/backlash-match</li>
-          <li>POST /api/buyer-panel</li>
-        </ul>
+    <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mb-6 max-w-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-text sm:text-3xl">
+          See the bill shock and what capping it costs before you ship the price.
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-text-muted sm:text-base">
+          Replay a 50-account synthetic B2B AI SaaS cohort or upload your own CSV in
+          Netlify Database Postgres. Adjust hybrid rules below to measure steady-state
+          MRR, grandfathering window cost, and account-level risk live.
+        </p>
       </div>
-    </main>
+
+      <Suspense
+        fallback={
+          <div className="h-96 rounded-lg border border-line bg-surface animate-pulse" />
+        }
+      >
+        <PricingWorkspace />
+      </Suspense>
+    </div>
   )
 }
