@@ -1,23 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f4f6f6;
-  --surface: #ffffff;
-  --surface-subtle: #e9eeee;
-  --line: #c8d3d3;
-  --line-strong: #7a8d8d;
-  --text: #111818;
-  --text-muted: #445353;
-  --accent: #0e6655;
-  --accent-hover: #0a4f42;
-  --safe: #116346;
-  --safe-bg: #e6f4ee;
-  --watch: #275358;
-  --watch-bg: #e6f0f1;
-  --danger: #a81c3a;
-  --danger-bg: #fbefef;
-  --protected: #334148;
-  --protected-bg: #e8ecee;
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #000000;
+  --surface-subtle: #0d0f10;
+  --line: #292d30;
+  --line-strong: #4a5056;
+  --text: #ffffff;
+  --text-body: #f0f0f0;
+  --text-muted: #a1a4a5;
+  --text-disabled: #6e727a;
+  --accent: #00e5ff;
+  --safe: #34d399;
+  --watch: #60a5fa;
+  --danger: #f87171;
+  --protected: #a1a4a5;
 }
 
 @theme inline {
@@ -27,40 +25,75 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
+  --color-text-body: var(--text-body);
   --color-text-muted: var(--text-muted);
+  --color-text-disabled: var(--text-disabled);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
   --color-safe: var(--safe);
-  --color-safe-bg: var(--safe-bg);
   --color-watch: var(--watch);
-  --color-watch-bg: var(--watch-bg);
   --color-danger: var(--danger);
-  --color-danger-bg: var(--danger-bg);
   --color-protected: var(--protected);
-  --color-protected-bg: var(--protected-bg);
-  --font-sans: var(--font-ibm-plex-sans), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-serif: var(--font-spectral), Georgia, serif;
+  --font-display: var(--font-barlow-semi-condensed), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-barlow), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-azeret-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
 body {
-  background-color: var(--bg);
-  color: var(--text);
+  background-color: #000000;
+  color: #f0f0f0;
   font-family: var(--font-sans);
   overflow-x: clip;
+  color-scheme: dark;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Visible focus rings for keyboard navigation */
+/* Visible high-contrast focus ring on pure black */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
 
-/* Accessible 44px-tall range slider with cool mineral track and pine-teal thumb */
+/* Subtle 150ms fade-and-slide entrance */
+@keyframes ps-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ps-enter {
+  animation: ps-fade-slide 150ms ease-out both;
+}
+
+/* Ghost button helper: transparent fill, 1px hairline border, brightens on hover */
+.ps-ghost-btn {
+  background-color: transparent;
+  border: 1px solid #292d30;
+  color: #ffffff;
+  border-radius: 6px;
+  transition: border-color 150ms ease-out, color 150ms ease-out;
+}
+
+.ps-ghost-btn:hover:not(:disabled) {
+  border-color: #ffffff;
+}
+
+.ps-ghost-btn:disabled {
+  color: #6e727a;
+  border-color: #292d30;
+  cursor: not-allowed;
+}
+
+/* Accessible 44px-tall dark hairline range slider */
 input[type="range"].ps-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -71,47 +104,46 @@ input[type="range"].ps-slider {
 }
 
 input[type="range"].ps-slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
+  height: 2px;
+  border-radius: 1px;
+  background: #292d30;
 }
 
 input[type="range"].ps-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  height: 22px;
-  width: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid var(--surface);
+  height: 18px;
+  width: 18px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid #000000;
   margin-top: -8px;
-  box-shadow: 0 0 0 1px var(--accent);
-  transition: transform 180ms ease, background-color 180ms ease;
+  box-shadow: 0 0 0 1px #ffffff;
+  transition: transform 150ms ease-out;
 }
 
 input[type="range"].ps-slider:hover::-webkit-slider-thumb {
-  background: var(--accent-hover);
-  transform: scale(1.06);
+  transform: scale(1.08);
 }
 
 input[type="range"].ps-slider:active::-webkit-slider-thumb {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 input[type="range"].ps-slider::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--line);
+  height: 2px;
+  border-radius: 1px;
+  background: #292d30;
 }
 
 input[type="range"].ps-slider::-moz-range-thumb {
-  height: 22px;
-  width: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--accent);
-  transition: transform 180ms ease, background-color 180ms ease;
+  height: 18px;
+  width: 18px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid #000000;
+  box-shadow: 0 0 0 1px #ffffff;
+  transition: transform 150ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

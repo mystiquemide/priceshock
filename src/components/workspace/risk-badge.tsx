@@ -1,35 +1,24 @@
-import { AlertCircle, AlertTriangle, CheckCircle2, ShieldCheck } from "lucide-react"
 import type { RiskTier } from "./types"
 
+const TIER_STYLES: Record<RiskTier, { color: string; label: string }> = {
+  "Bill Shock": { color: "#F87171", label: "BILL_SHOCK" },
+  Watch: { color: "#60A5FA", label: "WATCH" },
+  Grandfathered: { color: "#A1A4A5", label: "GRANDFATHERED" },
+  Safe: { color: "#34D399", label: "SAFE" },
+}
+
 export function RiskBadge({ tier }: { tier: RiskTier }) {
-  if (tier === "Bill Shock") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded bg-danger-bg px-2 py-0.5 text-xs font-medium text-danger">
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Bill Shock</span>
-      </span>
-    )
-  }
-  if (tier === "Watch") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded bg-watch-bg px-2 py-0.5 text-xs font-medium text-watch">
-        <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Watch</span>
-      </span>
-    )
-  }
-  if (tier === "Grandfathered") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded bg-protected-bg px-2 py-0.5 text-xs font-medium text-protected">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Grandfathered</span>
-      </span>
-    )
-  }
+  const { color, label } = TIER_STYLES[tier]
   return (
-    <span className="inline-flex items-center gap-1.5 rounded bg-safe-bg px-2 py-0.5 text-xs font-medium text-safe">
-      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span>Safe</span>
+    <span className="inline-flex items-center gap-2 rounded-[6px] border border-[#292D30] bg-[#000000] px-2.5 py-1">
+      <span
+        className="h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: color }}
+        aria-hidden="true"
+      />
+      <span className="font-mono text-[11px] font-medium tracking-tight" style={{ color }}>
+        {label}
+      </span>
     </span>
   )
 }

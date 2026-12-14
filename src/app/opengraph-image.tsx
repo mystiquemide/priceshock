@@ -11,8 +11,8 @@ export default function OpenGraphImage() {
         style={{
           width: "100%",
           height: "100%",
-          backgroundColor: "#F4F6F6",
-          color: "#111818",
+          backgroundColor: "#000000",
+          color: "#FFFFFF",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
@@ -20,23 +20,36 @@ export default function OpenGraphImage() {
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
-            <rect x="2" y="5" width="11" height="4" rx="1" fill="#111818" />
-            <rect x="2" y="15" width="20" height="4" rx="1" fill="#111818" />
-            <path d="M15.5 3L9.5 21" stroke="#0E6655" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-          <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em" }}>
-            PriceShock
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <svg width="42" height="42" viewBox="0 0 28 28" fill="none">
+              <rect x="2" y="2" width="24" height="24" rx="4" stroke="#292D30" strokeWidth="1.5" />
+              <path d="M6.5 18.5H13.5V12.5H21.5" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="square" />
+              <path d="M13.5 9.5H21.5" stroke="#00E5FF" strokeWidth="2" strokeLinecap="square" />
+            </svg>
+            <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.04em", color: "#FFFFFF" }}>
+              PriceShock
+            </span>
+          </div>
+          <span style={{ fontSize: 18, color: "#00E5FF", fontFamily: "monospace" }}>
+            POST /api/simulate
           </span>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "18px", maxWidth: "920px" }}>
-          <div style={{ fontSize: 56, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.03em" }}>
-            See the bill shock and what capping it costs before you ship the price.
+        <div style={{ display: "flex", flexDirection: "column", gap: "18px", maxWidth: "960px" }}>
+          <div
+            style={{
+              fontSize: 56,
+              fontWeight: 500,
+              lineHeight: 1.1,
+              letterSpacing: "-0.01em",
+              color: "#FFFFFF",
+            }}
+          >
+            Price the migration before renewal emails trigger churn.
           </div>
-          <div style={{ fontSize: 24, color: "#445353", lineHeight: 1.4 }}>
-            Deterministic Postgres SQL pricing migration simulator with account-level grandfathering math and a cached 3-model buyer panel.
+          <div style={{ fontSize: 22, color: "#A1A4A5", lineHeight: 1.4 }}>
+            Deterministic Postgres SQL pricing migration simulator with account-level grandfathering math and a 3-model buyer panel.
           </div>
         </div>
 
@@ -44,23 +57,29 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             gap: "24px",
-            backgroundColor: "#FFFFFF",
-            border: "1px solid #C8D3D3",
-            borderRadius: "8px",
+            backgroundColor: "#000000",
+            border: "1px solid #292D30",
+            borderRadius: "16px",
             padding: "24px 32px",
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <span style={{ fontSize: 16, color: "#445353" }}>Steady-State MRR</span>
-            <span style={{ fontSize: 32, fontWeight: 700, color: "#116346" }}>$37,349.50</span>
+            <span style={{ fontSize: 15, color: "#A1A4A5" }}>+20% Cap Cost (6 mo)</span>
+            <span style={{ fontSize: 30, fontWeight: 600, color: "#00E5FF", fontFamily: "monospace" }}>
+              $4,566.60/mo
+            </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <span style={{ fontSize: 16, color: "#445353" }}>+20% Cap Cost (6 mo)</span>
-            <span style={{ fontSize: 32, fontWeight: 700, color: "#111818" }}>$4,566.60/mo</span>
+            <span style={{ fontSize: 15, color: "#A1A4A5" }}>Steady-State MRR</span>
+            <span style={{ fontSize: 30, fontWeight: 600, color: "#FFFFFF", fontFamily: "monospace" }}>
+              $37,349.50
+            </span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-            <span style={{ fontSize: 16, color: "#445353" }}>Bill Shock (&gt;35%)</span>
-            <span style={{ fontSize: 32, fontWeight: 700, color: "#A81C3A" }}>9 -&gt; 0 accounts</span>
+            <span style={{ fontSize: 15, color: "#A1A4A5" }}>Bill Shock (&gt;+35%)</span>
+            <span style={{ fontSize: 30, fontWeight: 600, color: "#F87171", fontFamily: "monospace" }}>
+              9 -&gt; 0 accounts
+            </span>
           </div>
         </div>
       </div>

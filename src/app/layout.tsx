@@ -1,20 +1,38 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google"
+import {
+  Azeret_Mono,
+  Barlow,
+  Barlow_Semi_Condensed,
+  Spectral,
+} from "next/font/google"
 import "./globals.css"
 import { Nav } from "@/components/layout/nav"
 import { Footer } from "@/components/layout/footer"
 
-const ibmPlexSans = IBM_Plex_Sans({
+const spectral = Spectral({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-ibm-plex-sans",
+  weight: ["400", "500", "600"],
+  variable: "--font-spectral",
   display: "swap",
 })
 
-const ibmPlexMono = IBM_Plex_Mono({
+const barlowSemiCondensed = Barlow_Semi_Condensed({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-barlow-semi-condensed",
+  display: "swap",
+})
+
+const barlow = Barlow({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
+  variable: "--font-barlow",
+  display: "swap",
+})
+
+const azeretMono = Azeret_Mono({
+  subsets: ["latin"],
+  variable: "--font-azeret-mono",
   display: "swap",
 })
 
@@ -26,7 +44,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "PriceShock - SaaS Pricing Migration and Bill-Shock Simulator",
     description:
-      "See the bill shock and what capping it costs before you ship the price. Powered by Netlify Database and Netlify AI Gateway.",
+      "Price the migration before renewal emails trigger churn. Deterministic Postgres SQL simulator and 3-model buyer panel.",
     url: "https://priceshock.netlify.app",
     siteName: "PriceShock",
     type: "website",
@@ -35,7 +53,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "PriceShock - SaaS Pricing Migration and Bill-Shock Simulator",
     description:
-      "Replay flat-seat to hybrid pricing migrations in Postgres SQL before customers see a new invoice.",
+      "Price the migration before renewal emails trigger churn. Replay hybrid pricing migrations in Postgres SQL.",
   },
 }
 
@@ -43,11 +61,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${spectral.variable} ${barlowSemiCondensed.variable} ${barlow.variable} ${azeretMono.variable} h-full bg-[#000000] antialiased`}
     >
-      <body className="min-h-full bg-bg text-text flex flex-col">
+      <body className="min-h-full bg-[#000000] text-[#F0F0F0] flex flex-col">
         <Nav />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1 bg-[#000000]">{children}</main>
         <Footer />
       </body>
     </html>

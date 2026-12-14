@@ -1,15 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import {
-  AlertCircle,
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  RefreshCw,
-} from "lucide-react"
+import { Check, Copy, ExternalLink, RefreshCw } from "lucide-react"
 import type { BacklashMatchResult, BuyerPanelResponse, BuyerPersonaResult } from "./types"
 
 interface BuyerPanelSectionProps {
@@ -24,26 +16,22 @@ interface BuyerPanelSectionProps {
 }
 
 function ChurnRiskTag({ risk }: { risk: BuyerPersonaResult["churnRisk"] }) {
-  if (risk === "Critical" || risk === "High") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded bg-danger-bg px-2 py-0.5 text-xs font-medium text-danger">
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{risk} risk</span>
-      </span>
-    )
-  }
-  if (risk === "Medium") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded bg-watch-bg px-2 py-0.5 text-xs font-medium text-watch">
-        <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Medium risk</span>
-      </span>
-    )
-  }
+  const color =
+    risk === "Critical" || risk === "High"
+      ? "#F87171"
+      : risk === "Medium"
+      ? "#60A5FA"
+      : "#34D399"
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-safe-bg px-2 py-0.5 text-xs font-medium text-safe">
-      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>Low risk</span>
+    <span className="inline-flex items-center gap-2 rounded-[6px] border border-[#292D30] bg-[#000000] px-2.5 py-1">
+      <span
+        className="h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: color }}
+        aria-hidden="true"
+      />
+      <span className="font-mono text-[11px] font-medium" style={{ color }}>
+        {risk.toUpperCase()}_RISK
+      </span>
     </span>
   )
 }
@@ -68,27 +56,34 @@ export function BuyerPanelSection({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       {/* 1. Documented Backlash Pattern Match */}
       <section aria-labelledby="backlash-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 id="backlash-heading" className="text-base font-semibold text-text">
+            <h2
+              id="backlash-heading"
+              className="font-display text-2xl font-semibold tracking-[-0.04em] text-[#FFFFFF]"
+            >
               Documented pricing backlash pattern match
             </h2>
-            <p className="mt-1 text-sm text-text-muted">
-              Scored in Postgres via SQL metric distance (0 to 75) plus full-text search rank (0 to 25).
+            <p className="mt-1 text-sm text-[#A1A4A5]">
+              Scored in Postgres via SQL metric distance (<span className="font-mono">0..75</span>)
+              plus full-text search rank (<span className="font-mono">0..25</span>).
             </p>
           </div>
           {backlash && (
-            <span className="font-mono text-xs text-text-muted">
-              {backlash.cached ? "Cached in Postgres" : "Fresh Postgres query"}
+            <span className="font-mono text-xs text-[#A1A4A5]">
+              {backlash.cached ? "CACHE_HIT" : "FRESH_SQL"} / POST /api/backlash-match
             </span>
           )}
         </div>
 
         {backlashError && (
-          <div role="alert" className="mt-3 rounded-md border border-danger/30 bg-danger-bg p-3 text-sm text-danger">
+          <div
+            role="alert"
+            className="mt-4 rounded-[6px] border border-[#F87171] bg-[#000000] p-3 text-sm text-[#F87171]"
+          >
             {backlashError}
           </div>
         )}
@@ -96,7 +91,10 @@ export function BuyerPanelSection({
         {backlashLoading && !backlash ? (
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-44 rounded-md border border-line bg-surface-subtle animate-pulse" />
+              <div
+                key={i}
+                className="h-44 rounded-[16px] border border-[#292D30] bg-[#000000] animate-pulse"
+              />
             ))}
           </div>
         ) : backlash && backlash.matches.length > 0 ? (
@@ -104,31 +102,34 @@ export function BuyerPanelSection({
             {backlash.matches.map((m) => (
               <article
                 key={m.id}
-                className="flex flex-col justify-between rounded-md border border-line bg-surface p-4"
+                className="flex flex-col justify-between rounded-[16px] border border-[#292D30] bg-[#000000] p-6"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-text">
-                      {m.company} ({m.year})
+                    <h3 className="text-sm font-semibold text-[#FFFFFF]">
+                      {m.company}{" "}
+                      <span className="font-mono text-xs font-normal text-[#A1A4A5]">
+                        ({m.year})
+                      </span>
                     </h3>
-                    <span className="font-mono text-sm font-semibold text-text tabular-nums">
+                    <span className="font-mono text-sm font-medium text-[#00E5FF] tabular-nums">
                       {m.patternMatchScore.toFixed(1)}/100
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-xs text-text-muted tabular-nums">
-                    Metric {m.metricScore.toFixed(1)}/75 + Text {m.textScore.toFixed(1)}/25
+                  <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
+                    metric {m.metricScore.toFixed(1)}/75 + text {m.textScore.toFixed(1)}/25
                   </p>
-                  <p className="mt-2 text-sm font-medium text-text">{m.title}</p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
+                  <p className="mt-3 text-sm font-medium text-[#F0F0F0]">{m.title}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#A1A4A5]">
                     {m.mitigationLesson}
                   </p>
                 </div>
-                <div className="mt-4 pt-2">
+                <div className="mt-5 pt-2">
                   <a
                     href={m.sourceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[#F0F0F0] transition-colors duration-150 ease-out hover:text-[#FFFFFF] underline underline-offset-4"
                   >
                     <span>Read primary source</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -138,18 +139,21 @@ export function BuyerPanelSection({
             ))}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-text-muted">No backlash matches returned yet.</p>
+          <p className="mt-4 text-sm text-[#A1A4A5]">No backlash matches returned yet.</p>
         )}
       </section>
 
       {/* 2. 3-Model Buyer Panel (Netlify AI Gateway) */}
       <section aria-labelledby="buyer-panel-heading">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 id="buyer-panel-heading" className="text-base font-semibold text-text">
+            <h2
+              id="buyer-panel-heading"
+              className="font-display text-2xl font-semibold tracking-[-0.04em] text-[#FFFFFF]"
+            >
               3-model buyer stress test (Netlify AI Gateway)
             </h2>
-            <p className="mt-1 text-sm text-text-muted">
+            <p className="mt-1 text-sm text-[#A1A4A5]">
               Runs Anthropic, OpenAI, and Google Gemini in parallel against your top impacted accounts and exact cap settings.
             </p>
           </div>
@@ -157,7 +161,7 @@ export function BuyerPanelSection({
             type="button"
             onClick={onRunBuyerPanel}
             disabled={buyerPanelLoading}
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-subtle disabled:opacity-50"
+            className="ps-ghost-btn inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-4 text-sm font-medium"
           >
             <RefreshCw
               className={`h-4 w-4 ${buyerPanelLoading ? "animate-spin" : ""}`}
@@ -173,27 +177,30 @@ export function BuyerPanelSection({
           </button>
         </div>
 
-        <p className="mt-3 rounded-md border border-line bg-surface-subtle px-3.5 py-2.5 text-xs text-text-muted">
+        <p className="mt-4 rounded-[16px] border border-[#292D30] bg-[#000000] px-4 py-3 text-xs leading-relaxed text-[#A1A4A5]">
           {buyerPanel?.privacyNote ??
             "When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs."}{" "}
           <a
             href="https://docs.netlify.com/build/ai-gateway/overview/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-accent hover:underline"
+            className="font-mono text-[#F0F0F0] underline underline-offset-4 hover:text-[#FFFFFF]"
           >
             Netlify AI Gateway docs
           </a>
         </p>
 
         {isStalePanel && buyerPanel && (
-          <p className="mt-2 text-xs text-watch">
-            Sliders changed since this panel ran. Select &quot;Stress-test updated rules&quot; to evaluate the current numbers.
+          <p className="mt-3 font-mono text-xs text-[#60A5FA]">
+            SLIDERS_CHANGED: Select &quot;Stress-test updated rules&quot; to evaluate the current numbers.
           </p>
         )}
 
         {buyerPanelError && (
-          <div role="alert" className="mt-3 rounded-md border border-danger/30 bg-danger-bg p-3 text-sm text-danger">
+          <div
+            role="alert"
+            className="mt-4 rounded-[6px] border border-[#F87171] bg-[#000000] p-3 text-sm text-[#F87171]"
+          >
             {buyerPanelError}
           </div>
         )}
@@ -201,73 +208,83 @@ export function BuyerPanelSection({
         {buyerPanelLoading && !buyerPanel ? (
           <div className="mt-4 grid gap-4 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-64 rounded-md border border-line bg-surface-subtle animate-pulse" />
+              <div
+                key={i}
+                className="h-64 rounded-[16px] border border-[#292D30] bg-[#000000] animate-pulse"
+              />
             ))}
           </div>
         ) : buyerPanel ? (
-          <div className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-text-muted tabular-nums">
-              <span>Mode: {buyerPanel.mode}</span>
-              <span>Response: {buyerPanel.cached ? "Cached" : "Live"} ({buyerPanel.latencyMs}ms)</span>
-              <span>Hash: {buyerPanel.scenarioHash.slice(0, 12)}</span>
+          <div className="mt-5 space-y-4">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-[#A1A4A5] tabular-nums">
+              <span>mode: {buyerPanel.mode}</span>
+              <span>
+                response: {buyerPanel.cached ? "cached" : "live"} ({buyerPanel.latencyMs}ms)
+              </span>
+              <span>
+                hash:{" "}
+                <span className="text-[#00E5FF]">{buyerPanel.scenarioHash.slice(0, 12)}</span>
+              </span>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-3">
               {buyerPanel.personas.map((p) => (
                 <article
                   key={p.persona}
-                  className="flex flex-col justify-between rounded-md border border-line bg-surface p-4"
+                  className="flex flex-col justify-between rounded-[16px] border border-[#292D30] bg-[#000000] p-6"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-semibold text-text">{p.persona}</h3>
-                        <p className="font-mono text-xs text-text-muted">
+                        <h3 className="text-sm font-semibold text-[#FFFFFF]">{p.persona}</h3>
+                        <p className="mt-0.5 font-mono text-xs text-[#A1A4A5]">
                           {p.provider} / {p.model}
                         </p>
                       </div>
                       <ChurnRiskTag risk={p.churnRisk} />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-text-muted tabular-nums">
-                      <span>status: {p.status}</span>
-                      <span>|</span>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+                      <span>status={p.status}</span>
+                      <span>/</span>
                       <span>{p.cached ? "cached" : "live"}</span>
-                      <span>|</span>
+                      <span>/</span>
                       <span>{p.latencyMs}ms</span>
                     </div>
 
                     <div>
-                      <p className="text-xs font-medium text-text">Main objection</p>
-                      <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                      <p className="text-xs font-medium text-[#FFFFFF]">Main objection</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#A1A4A5]">
                         {p.topObjection}
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-xs font-medium text-text">Pricing loophole</p>
-                      <p className="mt-1 text-xs leading-relaxed text-text-muted">
+                      <p className="text-xs font-medium text-[#FFFFFF]">Pricing loophole</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#A1A4A5]">
                         {p.pricingLoophole}
                       </p>
                     </div>
 
-                    <div className="rounded border border-line bg-bg p-3">
-                      <p className="text-xs font-medium text-text">{p.migrationEmailSubject}</p>
-                      <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-text-muted">
+                    <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-4">
+                      <p className="text-xs font-medium text-[#FFFFFF]">
+                        {p.migrationEmailSubject}
+                      </p>
+                      <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-[#A1A4A5]">
                         {p.migrationEmailBody}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-4">
+                  <div className="mt-5">
                     <button
                       type="button"
                       onClick={() => handleCopyEmail(p)}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-xs font-medium text-text transition-colors duration-150 hover:bg-surface-subtle"
+                      className="ps-ghost-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 px-3 text-xs font-medium"
                     >
                       {copiedPersona === p.persona ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-safe" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
                           <span>Email copied</span>
                         </>
                       ) : (

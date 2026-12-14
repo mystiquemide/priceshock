@@ -319,7 +319,12 @@ export function PricingWorkspace() {
     const q = searchQuery.trim().toLowerCase()
     return sim.accounts.filter((a) => {
       if (tierFilter !== "All" && a.riskTier !== tierFilter) return false
-      if (q && !a.accountName.toLowerCase().includes(q) && !a.segment.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !a.accountName.toLowerCase().includes(q) &&
+        !a.segment.toLowerCase().includes(q) &&
+        !String(a.id).includes(q)
+      ) {
         return false
       }
       return true
@@ -333,31 +338,37 @@ export function PricingWorkspace() {
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
-      <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 rounded-[16px] border border-[#292D30] bg-[#000000] p-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-text">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-sm font-medium text-[#FFFFFF]">
               {sim?.cohort.name ?? "Synthetic Sample Cohort (50 B2B AI SaaS Accounts)"}
             </span>
             {sim && !sim.cohort.isSynthetic && (
-              <span className="rounded bg-protected-bg px-2 py-0.5 font-mono text-xs text-protected">
-                Private (24h TTL)
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#292D30] px-2 py-0.5 font-mono text-[11px] text-[#A1A4A5]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#A1A4A5]" aria-hidden="true" />
+                PRIVATE_24H
               </span>
             )}
           </div>
-          <p className="mt-0.5 font-mono text-xs text-text-muted tabular-nums">
-            {sim
-              ? `${sim.cohort.accountCount} accounts | Postgres SQL ${sim.latencyMs}ms | Hash ${sim.scenarioHash.slice(0, 10)}`
-              : "Loading Postgres cohort..."}
+          <p className="mt-1 font-mono text-xs text-[#A1A4A5] tabular-nums">
+            {sim ? (
+              <>
+                {sim.cohort.accountCount} accounts / POST /api/simulate ({sim.latencyMs}ms) / hash{" "}
+                <span className="text-[#00E5FF]">{sim.scenarioHash.slice(0, 12)}</span>
+              </>
+            ) : (
+              "Loading Postgres cohort..."
+            )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {sim && !sim.cohort.isSynthetic && (
             <button
               type="button"
               onClick={handleDeleteUploadedCohort}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 text-sm font-medium text-danger transition-colors duration-150 hover:bg-danger-bg"
+              className="ps-ghost-btn inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-sm font-medium text-[#F87171] hover:border-[#F87171]"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
               <span>Delete upload</span>
@@ -366,7 +377,7 @@ export function PricingWorkspace() {
           <button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-subtle"
+            className="ps-ghost-btn inline-flex min-h-[44px] items-center gap-1.5 px-4 text-sm font-medium"
           >
             <Upload className="h-4 w-4" aria-hidden="true" />
             <span>Upload CSV</span>
@@ -375,7 +386,7 @@ export function PricingWorkspace() {
             type="button"
             onClick={handleSaveScenario}
             disabled={savingScenario || !sim}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-accent px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-50"
+            className="ps-ghost-btn inline-flex min-h-[44px] items-center gap-1.5 px-4 text-sm font-medium"
           >
             <Share2 className="h-4 w-4" aria-hidden="true" />
             <span>{savingScenario ? "Saving..." : "Save scenario link"}</span>
@@ -385,10 +396,16 @@ export function PricingWorkspace() {
 
       {/* Shareable Scenario Confirmation Strip */}
       {savedSharePath && (
-        <div className="flex flex-col gap-3 rounded-md border border-line bg-safe-bg px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 text-sm text-safe">
-            <span className="font-medium">Scenario snapshot saved in Postgres:</span>{" "}
-            <Link href={savedSharePath} className="font-mono underline break-all">
+        <div className="flex flex-col gap-3 rounded-[16px] border border-[#292D30] bg-[#000000] px-5 py-4 sm:flex-row sm:items-center sm:justify-between ps-enter">
+          <div className="min-w-0 text-sm text-[#F0F0F0]">
+            <span className="inline-flex items-center gap-2 font-mono text-xs text-[#34D399] mr-2">
+              <span className="h-2 w-2 rounded-full bg-[#34D399]" aria-hidden="true" />
+              SNAPSHOT_SAVED
+            </span>
+            <Link
+              href={savedSharePath}
+              className="font-mono text-xs text-[#00E5FF] underline underline-offset-4 break-all hover:text-[#FFFFFF]"
+            >
               {savedSharePath}
             </Link>
           </div>
@@ -396,14 +413,18 @@ export function PricingWorkspace() {
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 text-xs font-medium text-text hover:bg-surface-subtle"
+              className="ps-ghost-btn inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-xs font-medium"
             >
-              {copiedShare ? <Check className="h-3.5 w-3.5 text-safe" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedShare ? (
+                <Check className="h-3.5 w-3.5 text-[#34D399]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
               <span>{copiedShare ? "Copied URL" : "Copy link"}</span>
             </button>
             <Link
               href={savedSharePath}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3.5 text-xs font-medium text-text hover:bg-surface-subtle"
+              className="ps-ghost-btn inline-flex min-h-[44px] items-center gap-1.5 px-3.5 text-xs font-medium"
             >
               <span>Inspect replay</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -413,83 +434,90 @@ export function PricingWorkspace() {
       )}
 
       {(simError || saveError) && (
-        <div role="alert" className="rounded-md border border-danger/30 bg-danger-bg p-3.5 text-sm text-danger">
+        <div
+          role="alert"
+          className="rounded-[6px] border border-[#F87171] bg-[#000000] p-4 text-sm text-[#F87171]"
+        >
           {simError || saveError}
         </div>
       )}
 
       {/* KPI Strip: Leads with Grandfathering Window Cost, then Steady-State MRR, During-Window MRR, Gross Margin, Bill Shock */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">Grandfathering cap cost</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-text tabular-nums">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
+          <p className="text-xs text-[#A1A4A5]">Grandfathering cap cost</p>
+          <p
+            className={`mt-2 font-mono text-xl font-medium tabular-nums ${
+              kpis && kpis.grandfatherCostMonthly > 0 ? "text-[#00E5FF]" : "text-[#FFFFFF]"
+            }`}
+          >
             {kpis ? `${formatCurrency(kpis.grandfatherCostMonthly)}/mo` : "..."}
           </p>
-          <p className="mt-1 font-mono text-xs text-text-muted tabular-nums">
+          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
             {kpis
               ? capActive
-                ? `${formatCurrency(kpis.grandfatherTotalWindowCost)} over ${params.grandfatherMonths} mo (${kpis.grandfatheredCount} protected)`
+                ? `${formatCurrency(kpis.grandfatherTotalWindowCost)} / ${params.grandfatherMonths}m (${kpis.grandfatheredCount} protected)`
                 : "Uncapped (no active cap or locks)"
               : ""}
           </p>
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">Steady-state MRR (post-window)</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-text tabular-nums">
+        <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
+          <p className="text-xs text-[#A1A4A5]">Steady-state MRR (post-window)</p>
+          <p className="mt-2 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
             {kpis ? formatCurrency(kpis.projectedMrrSteadyState) : "..."}
           </p>
           <p
-            className={`mt-1 font-mono text-xs tabular-nums ${
-              kpis && kpis.netMrrDeltaSteadyState >= 0 ? "text-safe" : "text-danger"
+            className={`mt-1.5 font-mono text-[11px] tabular-nums ${
+              kpis && kpis.netMrrDeltaSteadyState >= 0 ? "text-[#34D399]" : "text-[#F87171]"
             }`}
           >
             {kpis
-              ? `${formatSignedCurrency(kpis.netMrrDeltaSteadyState)} (${formatSignedPct(kpis.netMrrDeltaSteadyStatePct)}) vs ${formatCurrency(kpis.currentMrr)}`
+              ? `${formatSignedCurrency(kpis.netMrrDeltaSteadyState)} (${formatSignedPct(kpis.netMrrDeltaSteadyStatePct)})`
               : ""}
           </p>
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">During-window MRR</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-text tabular-nums">
+        <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
+          <p className="text-xs text-[#A1A4A5]">During-window MRR</p>
+          <p className="mt-2 font-mono text-xl font-medium text-[#F0F0F0] tabular-nums">
             {kpis ? formatCurrency(kpis.projectedMrrDuringWindow) : "..."}
           </p>
           <p
-            className={`mt-1 font-mono text-xs tabular-nums ${
-              kpis && kpis.netMrrDeltaDuringWindow >= 0 ? "text-safe" : "text-danger"
+            className={`mt-1.5 font-mono text-[11px] tabular-nums ${
+              kpis && kpis.netMrrDeltaDuringWindow >= 0 ? "text-[#34D399]" : "text-[#F87171]"
             }`}
           >
             {kpis
-              ? `${formatSignedCurrency(kpis.netMrrDeltaDuringWindow)} (${formatSignedPct(kpis.netMrrDeltaDuringWindowPct)}) while cap applies`
+              ? `${formatSignedCurrency(kpis.netMrrDeltaDuringWindow)} (${formatSignedPct(kpis.netMrrDeltaDuringWindowPct)})`
               : ""}
           </p>
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">Projected gross margin</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold text-text tabular-nums">
+        <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
+          <p className="text-xs text-[#A1A4A5]">Projected gross margin</p>
+          <p className="mt-2 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
             {kpis ? `${kpis.projectedGrossMarginDuringWindowPct.toFixed(1)}%` : "..."}
           </p>
-          <p className="mt-1 font-mono text-xs text-text-muted tabular-nums">
+          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
             {kpis
-              ? `Steady ${kpis.projectedGrossMarginSteadyStatePct.toFixed(1)}% (now ${kpis.currentGrossMarginPct.toFixed(1)}%)`
+              ? `steady ${kpis.projectedGrossMarginSteadyStatePct.toFixed(1)}% / now ${kpis.currentGrossMarginPct.toFixed(1)}%`
               : ""}
           </p>
         </div>
 
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">Bill shock (&gt;+35%)</p>
+        <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
+          <p className="text-xs text-[#A1A4A5]">Bill shock (&gt;+35%)</p>
           <p
-            className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
-              kpis && kpis.billShockCount > 0 ? "text-danger" : "text-safe"
+            className={`mt-2 font-mono text-xl font-medium tabular-nums ${
+              kpis && kpis.billShockCount > 0 ? "text-[#F87171]" : "text-[#34D399]"
             }`}
           >
             {kpis ? `${kpis.billShockCount} accounts` : "..."}
           </p>
-          <p className="mt-1 font-mono text-xs text-text-muted tabular-nums">
+          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
             {kpis
-              ? `Break-even churn ${kpis.breakEvenChurnDuringWindowPct.toFixed(1)}% (steady ${kpis.breakEvenChurnSteadyStatePct.toFixed(1)}%)`
+              ? `break-even churn ${kpis.breakEvenChurnDuringWindowPct.toFixed(1)}%`
               : ""}
           </p>
         </div>
@@ -498,10 +526,12 @@ export function PricingWorkspace() {
       {/* Main Split: Left Pricing Sliders Rail + Right Distribution & Data Stage */}
       <div className="grid gap-6 lg:grid-cols-[330px_minmax(0,1fr)] lg:items-start">
         {/* Left Rail: Interactive Sliders */}
-        <aside className="rounded-lg border border-line bg-surface p-5 space-y-5">
+        <aside className="rounded-[24px] border border-[#292D30] bg-[#000000] p-6 space-y-6">
           <div>
-            <h2 className="text-sm font-semibold text-text">Hybrid pricing rules</h2>
-            <p className="mt-1 text-xs text-text-muted">
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.04em] text-[#FFFFFF]">
+              Hybrid pricing rules
+            </h2>
+            <p className="mt-1 text-xs text-[#A1A4A5]">
               Drag any slider to recalculate all accounts in Postgres SQL.
             </p>
           </div>
@@ -512,7 +542,7 @@ export function PricingWorkspace() {
                 key={preset.label}
                 type="button"
                 onClick={() => applyPreset(preset.params)}
-                className="inline-flex min-h-[44px] items-center rounded-md border border-line-strong bg-bg px-3 text-xs font-medium text-text transition-colors duration-150 hover:bg-surface-subtle"
+                className="ps-ghost-btn inline-flex min-h-[44px] items-center px-3 font-mono text-xs"
               >
                 {preset.label}
               </button>
@@ -522,10 +552,10 @@ export function PricingWorkspace() {
           <div className="space-y-4">
             <div>
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="slider-base-fee" className="text-sm font-medium text-text">
+                <label htmlFor="slider-base-fee" className="text-sm font-medium text-[#F0F0F0]">
                   Base platform fee
                 </label>
-                <span className="font-mono text-sm font-semibold text-text tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#FFFFFF] tabular-nums">
                   ${params.baseFee}/mo
                 </span>
               </div>
@@ -543,10 +573,13 @@ export function PricingWorkspace() {
 
             <div>
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="slider-included-credits" className="text-sm font-medium text-text">
+                <label
+                  htmlFor="slider-included-credits"
+                  className="text-sm font-medium text-[#F0F0F0]"
+                >
                   Included credits
                 </label>
-                <span className="font-mono text-sm font-semibold text-text tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#FFFFFF] tabular-nums">
                   {params.includedCredits.toLocaleString()}/mo
                 </span>
               </div>
@@ -564,10 +597,10 @@ export function PricingWorkspace() {
 
             <div>
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="slider-overage" className="text-sm font-medium text-text">
+                <label htmlFor="slider-overage" className="text-sm font-medium text-[#F0F0F0]">
                   Overage rate (per 1k)
                 </label>
-                <span className="font-mono text-sm font-semibold text-text tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#FFFFFF] tabular-nums">
                   ${params.overagePer1k.toFixed(2)}
                 </span>
               </div>
@@ -585,13 +618,13 @@ export function PricingWorkspace() {
 
             <div>
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="slider-gf-cap" className="text-sm font-medium text-text">
+                <label htmlFor="slider-gf-cap" className="text-sm font-medium text-[#F0F0F0]">
                   Grandfathering cap
                 </label>
-                <span className="font-mono text-sm font-semibold text-text tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#00E5FF] tabular-nums">
                   {params.grandfatherCapPct >= 100
-                    ? "Uncapped"
-                    : `+${params.grandfatherCapPct}% max`}
+                    ? "UNCAPPED"
+                    : `+${params.grandfatherCapPct}% MAX`}
                 </span>
               </div>
               <input
@@ -608,10 +641,10 @@ export function PricingWorkspace() {
 
             <div>
               <div className="flex items-baseline justify-between gap-2">
-                <label htmlFor="slider-gf-months" className="text-sm font-medium text-text">
+                <label htmlFor="slider-gf-months" className="text-sm font-medium text-[#F0F0F0]">
                   Cap window duration
                 </label>
-                <span className="font-mono text-sm font-semibold text-text tabular-nums">
+                <span className="font-mono text-sm font-medium text-[#FFFFFF] tabular-nums">
                   {params.grandfatherMonths} months
                 </span>
               </div>
@@ -629,15 +662,15 @@ export function PricingWorkspace() {
           </div>
 
           {params.grandfatheredAccountIds.length > 0 && (
-            <div className="rounded-md border border-line bg-protected-bg p-3 text-xs text-protected">
+            <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-4 text-xs text-[#A1A4A5]">
               <div className="flex items-center justify-between gap-2">
-                <span>
-                  {params.grandfatheredAccountIds.length} account(s) manually locked at current MRR
+                <span className="font-mono text-[#F0F0F0]">
+                  {params.grandfatheredAccountIds.length} account(s) rate-locked
                 </span>
                 <button
                   type="button"
                   onClick={() => updateParam("grandfatheredAccountIds", [])}
-                  className="font-medium underline"
+                  className="font-mono text-xs text-[#FFFFFF] underline underline-offset-4"
                 >
                   Clear locks
                 </button>
@@ -652,45 +685,51 @@ export function PricingWorkspace() {
           {sim && (
             <section
               aria-label="Bill change distribution"
-              className="rounded-lg border border-line bg-surface p-4"
+              className="rounded-[16px] border border-[#292D30] bg-[#000000] p-6"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-semibold text-text">
+                <h2 className="font-display text-xl font-semibold tracking-[-0.04em] text-[#FFFFFF]">
                   Bill change distribution ({sim.kpis.accountCount} accounts)
                 </h2>
-                <span className="font-mono text-xs text-text-muted tabular-nums">
-                  Median change: {formatSignedPct(sim.kpis.medianDeltaPct)}
+                <span className="font-mono text-xs text-[#A1A4A5] tabular-nums">
+                  median delta{" "}
+                  <span className="text-[#00E5FF]">
+                    {formatSignedPct(sim.kpis.medianDeltaPct)}
+                  </span>
                 </span>
               </div>
 
-              <div className="mt-3 flex h-3 w-full overflow-hidden rounded bg-surface-subtle">
+              <div className="mt-4 flex h-2 w-full overflow-hidden rounded-[6px] bg-[#292D30]">
                 {sim.distribution.map((b) => {
-                  const bgClass =
+                  const color =
                     b.key === "decrease"
-                      ? "bg-safe"
+                      ? "#34D399"
                       : b.key === "safe"
-                      ? "bg-accent"
+                      ? "#A1A4A5"
                       : b.key === "watch"
-                      ? "bg-watch"
-                      : "bg-danger"
+                      ? "#60A5FA"
+                      : "#F87171"
                   return (
                     <div
                       key={b.key}
-                      style={{ width: `${b.pct}%` }}
-                      className={`${bgClass} transition-all duration-200`}
+                      style={{ width: `${b.pct}%`, backgroundColor: color }}
+                      className="transition-all duration-150 ease-out"
                       title={`${b.label}: ${b.count} (${b.pct}%)`}
                     />
                   )
                 })}
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {sim.distribution.map((b) => (
-                  <div key={b.key} className="rounded border border-line bg-bg px-2.5 py-2">
-                    <p className="text-xs text-text-muted">{b.label}</p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-text tabular-nums">
+                  <div
+                    key={b.key}
+                    className="rounded-[16px] border border-[#292D30] bg-[#000000] px-3.5 py-3"
+                  >
+                    <p className="text-xs text-[#A1A4A5]">{b.label}</p>
+                    <p className="mt-1 font-mono text-sm font-medium text-[#FFFFFF] tabular-nums">
                       {b.count}{" "}
-                      <span className="text-xs font-normal text-text-muted">({b.pct}%)</span>
+                      <span className="text-xs font-normal text-[#A1A4A5]">({b.pct}%)</span>
                     </p>
                   </div>
                 ))}
@@ -699,21 +738,21 @@ export function PricingWorkspace() {
           )}
 
           {/* Workspace Tabs */}
-          <div className="rounded-lg border border-line bg-surface">
+          <div className="rounded-[24px] border border-[#292D30] bg-[#000000]">
             <div
               role="tablist"
               aria-label="Workspace views"
-              className="flex border-b border-line px-2 pt-2"
+              className="flex border-b border-[#292D30] px-4 pt-2"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === "accounts"}
                 onClick={() => setActiveTab("accounts")}
-                className={`min-h-[44px] border-b-2 px-4 text-sm font-medium transition-colors duration-150 ${
+                className={`min-h-[44px] border-b-2 px-4 text-sm font-medium transition-colors duration-150 ease-out ${
                   activeTab === "accounts"
-                    ? "border-accent text-text"
-                    : "border-transparent text-text-muted hover:text-text"
+                    ? "border-[#FFFFFF] text-[#FFFFFF]"
+                    : "border-transparent text-[#A1A4A5] hover:text-[#FFFFFF]"
                 }`}
               >
                 Account ledger ({sim?.kpis.accountCount ?? 50})
@@ -723,32 +762,32 @@ export function PricingWorkspace() {
                 role="tab"
                 aria-selected={activeTab === "analysis"}
                 onClick={() => setActiveTab("analysis")}
-                className={`min-h-[44px] border-b-2 px-4 text-sm font-medium transition-colors duration-150 ${
+                className={`min-h-[44px] border-b-2 px-4 text-sm font-medium transition-colors duration-150 ease-out ${
                   activeTab === "analysis"
-                    ? "border-accent text-text"
-                    : "border-transparent text-text-muted hover:text-text"
+                    ? "border-[#FFFFFF] text-[#FFFFFF]"
+                    : "border-transparent text-[#A1A4A5] hover:text-[#FFFFFF]"
                 }`}
               >
                 Backlash &amp; buyer panel
               </button>
             </div>
 
-            <div className="p-4 sm:p-5">
+            <div className="p-6 sm:p-8">
               {activeTab === "accounts" ? (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   {/* Filters & Search */}
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {(["All", "Bill Shock", "Watch", "Safe", "Grandfathered"] as const).map(
                         (tier) => (
                           <button
                             key={tier}
                             type="button"
                             onClick={() => setTierFilter(tier)}
-                            className={`min-h-[44px] rounded-md border px-3 text-xs font-medium transition-colors duration-150 ${
+                            className={`min-h-[44px] rounded-[6px] border px-3 font-mono text-xs transition-colors duration-150 ease-out ${
                               tierFilter === tier
-                                ? "border-text bg-text text-white"
-                                : "border-line-strong bg-surface text-text hover:bg-surface-subtle"
+                                ? "border-[#FFFFFF] bg-[#000000] text-[#FFFFFF]"
+                                : "border-[#292D30] bg-[#000000] text-[#A1A4A5] hover:border-[#FFFFFF] hover:text-[#FFFFFF]"
                             }`}
                           >
                             {tier}
@@ -759,7 +798,7 @@ export function PricingWorkspace() {
 
                     <div className="relative w-full sm:w-60">
                       <Search
-                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+                        className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A1A4A5]"
                         aria-hidden="true"
                       />
                       <input
@@ -767,8 +806,8 @@ export function PricingWorkspace() {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Filter accounts..."
-                        aria-label="Filter accounts by name or segment"
-                        className="min-h-[44px] w-full rounded-md border border-line-strong bg-bg pl-9 pr-3 text-sm text-text"
+                        aria-label="Filter accounts by name, segment, or ID"
+                        className="min-h-[44px] w-full rounded-[6px] border border-[#292D30] bg-[#000000] pl-9 pr-3 text-sm text-[#FFFFFF] placeholder:text-[#6E727A] focus:border-[#FFFFFF]"
                       />
                     </div>
                   </div>
@@ -776,89 +815,95 @@ export function PricingWorkspace() {
                   {simLoading && !sim ? (
                     <div className="space-y-2">
                       {[0, 1, 2, 3, 4].map((i) => (
-                        <div key={i} className="h-12 rounded bg-surface-subtle animate-pulse" />
+                        <div
+                          key={i}
+                          className="h-12 rounded-[6px] border border-[#292D30] bg-[#000000] animate-pulse"
+                        />
                       ))}
                     </div>
                   ) : filteredAccounts.length === 0 ? (
-                    <div className="rounded-md border border-line bg-bg p-8 text-center">
-                      <p className="text-sm font-medium text-text">No accounts match this filter.</p>
-                      <p className="mt-1 text-xs text-text-muted">
-                        Clear the search box or switch back to &quot;All&quot; tiers to view every account.
+                    <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-8 text-center">
+                      <p className="text-sm font-medium text-[#FFFFFF]">
+                        No accounts match this filter.
+                      </p>
+                      <p className="mt-1 text-xs text-[#A1A4A5]">
+                        Clear the search box or switch back to &quot;All&quot; tiers to view every
+                        account.
                       </p>
                     </div>
                   ) : (
                     <>
                       {/* Desktop Ledger Table */}
                       <div className="hidden md:block overflow-x-auto">
-                        <table className="w-full border-collapse text-left text-sm">
+                        <table className="w-full border-collapse text-left text-xs">
                           <thead>
-                            <tr className="border-b border-line bg-bg text-xs font-medium text-text-muted">
-                              <th className="px-3 py-2.5">Account</th>
-                              <th className="px-3 py-2.5">Segment</th>
-                              <th className="px-3 py-2.5 text-right">Credits/mo</th>
-                              <th className="px-3 py-2.5 text-right">Current</th>
-                              <th className="px-3 py-2.5 text-right">New bill</th>
-                              <th className="px-3 py-2.5 text-right">Change</th>
-                              <th className="px-3 py-2.5">Tier</th>
-                              <th className="px-3 py-2.5 text-right">Rate lock</th>
+                            <tr className="border-b border-[#292D30] text-[#A1A4A5]">
+                              <th className="py-3 pr-3 font-medium">ID</th>
+                              <th className="py-3 pr-3 font-medium">Account</th>
+                              <th className="py-3 pr-3 text-right font-medium">Credits/mo</th>
+                              <th className="py-3 pr-3 text-right font-medium">Current</th>
+                              <th className="py-3 pr-3 text-right font-medium">New bill</th>
+                              <th className="py-3 pr-3 text-right font-medium">Delta</th>
+                              <th className="py-3 pr-3 font-medium">Status</th>
+                              <th className="py-3 text-right font-medium">Rate lock</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-line">
+                          <tbody className="divide-y divide-[#292D30]">
                             {filteredAccounts.map((acc) => {
                               const manuallyLocked = params.grandfatheredAccountIds.includes(acc.id)
                               return (
-                                <tr
-                                  key={acc.id}
-                                  className="transition-colors duration-150 hover:bg-bg"
-                                >
-                                  <td className="px-3 py-2.5 font-medium text-text">
-                                    {acc.accountName}
+                                <tr key={acc.id}>
+                                  <td className="py-3 pr-3 font-mono text-[#A1A4A5] tabular-nums">
+                                    #{acc.id}
                                   </td>
-                                  <td className="px-3 py-2.5 text-xs text-text-muted">
-                                    {acc.segment}
+                                  <td className="py-3 pr-3">
+                                    <p className="text-sm font-medium text-[#FFFFFF]">
+                                      {acc.accountName}
+                                    </p>
+                                    <p className="text-[11px] text-[#A1A4A5]">{acc.segment}</p>
                                   </td>
-                                  <td className="px-3 py-2.5 text-right font-mono text-xs text-text-muted tabular-nums">
+                                  <td className="py-3 pr-3 text-right font-mono text-[#A1A4A5] tabular-nums">
                                     {acc.monthlyCredits.toLocaleString()}
                                   </td>
-                                  <td className="px-3 py-2.5 text-right font-mono text-xs text-text tabular-nums">
+                                  <td className="py-3 pr-3 text-right font-mono text-[#F0F0F0] tabular-nums">
                                     {formatCurrency(acc.currentMrr)}
                                   </td>
-                                  <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold text-text tabular-nums">
+                                  <td className="py-3 pr-3 text-right font-mono font-medium text-[#FFFFFF] tabular-nums">
                                     {formatCurrency(acc.newBill)}
                                   </td>
                                   <td
-                                    className={`px-3 py-2.5 text-right font-mono text-xs font-medium tabular-nums ${
+                                    className={`py-3 pr-3 text-right font-mono font-medium tabular-nums ${
                                       acc.deltaPct > 35
-                                        ? "text-danger"
+                                        ? "text-[#00E5FF]"
                                         : acc.deltaPct > 15
-                                        ? "text-watch"
-                                        : "text-safe"
+                                        ? "text-[#60A5FA]"
+                                        : "text-[#34D399]"
                                     }`}
                                   >
                                     {formatSignedPct(acc.deltaPct)}
                                   </td>
-                                  <td className="px-3 py-2.5">
+                                  <td className="py-3 pr-3">
                                     <RiskBadge tier={acc.riskTier} />
                                   </td>
-                                  <td className="px-3 py-2.5 text-right">
+                                  <td className="py-3 text-right">
                                     <button
                                       type="button"
                                       onClick={() => toggleAccountLock(acc.id)}
-                                      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors duration-150 ${
+                                      className={`ps-ghost-btn inline-flex min-h-[44px] items-center gap-1.5 px-3 font-mono text-xs ${
                                         manuallyLocked
-                                          ? "border-protected bg-protected text-white"
-                                          : "border-line-strong bg-surface text-text hover:bg-surface-subtle"
+                                          ? "border-[#FFFFFF] text-[#FFFFFF]"
+                                          : "text-[#A1A4A5]"
                                       }`}
                                     >
                                       {manuallyLocked ? (
                                         <>
                                           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                                          <span>Locked</span>
+                                          <span>LOCKED</span>
                                         </>
                                       ) : (
                                         <>
                                           <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
-                                          <span>Lock rate</span>
+                                          <span>Lock</span>
                                         </>
                                       )}
                                     </button>
@@ -877,32 +922,37 @@ export function PricingWorkspace() {
                           return (
                             <div
                               key={acc.id}
-                              className="rounded-md border border-line bg-bg p-3.5 space-y-2.5"
+                              className="rounded-[16px] border border-[#292D30] bg-[#000000] p-4 space-y-3"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
-                                  <p className="truncate text-sm font-semibold text-text">
+                                  <p className="truncate text-sm font-medium text-[#FFFFFF]">
+                                    <span className="font-mono text-xs text-[#A1A4A5] mr-1.5">
+                                      #{acc.id}
+                                    </span>
                                     {acc.accountName}
                                   </p>
-                                  <p className="text-xs text-text-muted">
-                                    {acc.segment} | {acc.monthlyCredits.toLocaleString()} credits/mo
+                                  <p className="mt-0.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+                                    {acc.segment} / {acc.monthlyCredits.toLocaleString()} credits/mo
                                   </p>
                                 </div>
                                 <RiskBadge tier={acc.riskTier} />
                               </div>
 
                               <div className="flex items-center justify-between font-mono text-xs tabular-nums">
-                                <span className="text-text-muted">
+                                <span className="text-[#A1A4A5]">
                                   {formatCurrency(acc.currentMrr)} -&gt;{" "}
-                                  <strong className="text-text">{formatCurrency(acc.newBill)}</strong>
+                                  <strong className="font-medium text-[#FFFFFF]">
+                                    {formatCurrency(acc.newBill)}
+                                  </strong>
                                 </span>
                                 <span
-                                  className={`font-semibold ${
+                                  className={`font-medium ${
                                     acc.deltaPct > 35
-                                      ? "text-danger"
+                                      ? "text-[#00E5FF]"
                                       : acc.deltaPct > 15
-                                      ? "text-watch"
-                                      : "text-safe"
+                                      ? "text-[#60A5FA]"
+                                      : "text-[#34D399]"
                                   }`}
                                 >
                                   {formatSignedPct(acc.deltaPct)}
@@ -912,16 +962,14 @@ export function PricingWorkspace() {
                               <button
                                 type="button"
                                 onClick={() => toggleAccountLock(acc.id)}
-                                className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
-                                  manuallyLocked
-                                    ? "border-protected bg-protected text-white"
-                                    : "border-line-strong bg-surface text-text"
+                                className={`ps-ghost-btn inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 px-3 font-mono text-xs ${
+                                  manuallyLocked ? "border-[#FFFFFF] text-[#FFFFFF]" : ""
                                 }`}
                               >
                                 {manuallyLocked ? (
                                   <>
                                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Locked at {formatCurrency(acc.currentMrr)}</span>
+                                    <span>LOCKED AT {formatCurrency(acc.currentMrr)}</span>
                                   </>
                                 ) : (
                                   <>
