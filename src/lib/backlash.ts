@@ -3,6 +3,7 @@ import { getDatabase } from "@netlify/database"
 import { ensureDatabaseReady } from "./db"
 
 export interface BacklashMatchInput {
+  cohortId: string
   shockSignature: [number, number, number, number]
   profileText: string
   keywords?: string
@@ -42,6 +43,7 @@ export async function matchBacklashCases(
     .update(
       JSON.stringify({
         v: 2,
+        cohortId: input.cohortId,
         sig: input.shockSignature.map((n) => Number(n.toFixed(2))),
         text: input.profileText.trim().toLowerCase(),
         kw: (input.keywords ?? "").trim().toLowerCase(),
@@ -106,10 +108,10 @@ export async function matchBacklashCases(
   }
 
   await pool.query(
-    `INSERT INTO backlash_query_cache (query_hash, payload_json)
-     VALUES ($1, $2::jsonb)
+    `INSERT INTO backlash_query_cache (query_hash, cohort_id, payload_json)
+     VALUES ($1, $2, $3::jsonb)
      ON CONFLICT (query_hash) DO NOTHING`,
-    [queryHash, JSON.stringify(payload)]
+    [queryHash, input.cohortId, JSON.stringify(payload)]
   )
 
   return { ...payload, cached: false }

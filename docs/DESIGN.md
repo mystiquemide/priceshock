@@ -63,7 +63,7 @@
    - Banner note: `Synthetic Sample Cohort (50 B2B AI SaaS Accounts)` when `is_synthetic === true`, or custom filename when CSV uploaded.
 5. **BuyerPanelDrawer (`buyer-panel-drawer.tsx`):**
    - Secondary tab/panel on `/workspace` (never blocks the core slider math).
-   - Top half: **Historical Backlash Matches** (3 verified real cases with similarity %, mitigation lesson, and clickable external source link matched via Postgres full-text search + metric distance).
+   - Top half: **Historical Backlash Matches** (3 verified real cases with pattern match score, mitigation lesson, and clickable external source link matched via Postgres full-text search + metric distance).
    - Bottom half: **3-Model Netlify AI Gateway Buyer Panel** button ("Stress-Test With Buyers") rendering 3 side-by-side cards:
      - Card 1: **Enterprise CFO** (`Anthropic Claude via Netlify AI Gateway`)
      - Card 2: **Power-User Champion** (`OpenAI GPT via Netlify AI Gateway`)

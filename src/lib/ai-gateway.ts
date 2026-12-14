@@ -30,7 +30,7 @@ const MODELS = {
 
 const LIVE_RATE_LIMIT_MAX_PER_HOUR = 10
 const PRIVACY_NOTE =
-  "Netlify AI Gateway does not store prompts or outputs (https://docs.netlify.com/build/ai-gateway/overview/)."
+  "When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs (https://docs.netlify.com/build/ai-gateway/overview/)."
 
 async function enforceLiveIpRateLimit(clientIp: string): Promise<void> {
   const { pool } = getDatabase()
@@ -94,11 +94,37 @@ export async function getOrRunBuyerPanel(
   // 2. Enforce per-IP rate limit on live (uncached) AI Gateway calls
   await enforceLiveIpRateLimit(clientIp)
 
-  // 3. Build grounded context with explicit cap facts
-  const capActive = simulation.params.grandfatherCapPct < 100
-  const capFact = capActive
-    ? `ACTIVE: +${simulation.params.grandfatherCapPct}% max bill increase for ${simulation.params.grandfatherMonths} months (window cost: $${simulation.kpis.grandfatherCostMonthly}/mo, $${simulation.kpis.grandfatherTotalWindowCost} total).`
-    : "NONE (uncapped): No grandfathering cap is active. Do NOT claim any cap, rate lock, or transition buffer is active."
+  // 3. Build grounded context with explicit cap AND per-account lock facts
+  const globalCapActive = simulation.params.grandfatherCapPct < 100
+  const lockedAccounts = simulation.accounts.filter((a) =>
+    simulation.params.grandfatheredAccountIds.includes(a.id)
+  )
+  const locksActive = lockedAccounts.length > 0
+  const anyProtectionActive = globalCapActive || locksActive
+
+  const capFactParts: string[] = []
+  if (globalCapActive) {
+    capFactParts.push(
+      `Global grandfathering cap ACTIVE: +${simulation.params.grandfatherCapPct}% max bill increase for ${simulation.params.grandfatherMonths} months.`
+    )
+  } else {
+    capFactParts.push("Global grandfathering cap: NONE (uncapped).")
+  }
+  if (locksActive) {
+    capFactParts.push(
+      `Individual account locks ACTIVE for ${lockedAccounts.length} account(s) (${lockedAccounts.map((a) => a.accountName).slice(0, 5).join(", ")}): capped at current MRR for ${simulation.params.grandfatherMonths} months.`
+    )
+  }
+  if (anyProtectionActive) {
+    capFactParts.push(
+      `Total protection window cost: $${simulation.kpis.grandfatherCostMonthly}/mo ($${simulation.kpis.grandfatherTotalWindowCost} over ${simulation.params.grandfatherMonths} months).`
+    )
+  } else {
+    capFactParts.push(
+      "CRITICAL: NO cap, NO spend cap, NO rate lock, and NO transition buffer exist in this scenario. Do NOT offer or imply any cap, spend cap, or transition buffer in the migration email."
+    )
+  }
+  const capFact = capFactParts.join(" ")
 
   const topShock = simulation.accounts.slice(0, 5).map((a) => ({
     account: a.accountName,
@@ -114,9 +140,11 @@ export async function getOrRunBuyerPanel(
       baseFee: simulation.params.baseFee,
       includedCredits: simulation.params.includedCredits,
       overagePer1k: simulation.params.overagePer1k,
-      grandfatherCapActive: capActive,
-      grandfatherCapPct: capActive ? simulation.params.grandfatherCapPct : null,
-      grandfatherMonths: capActive ? simulation.params.grandfatherMonths : null,
+      grandfatherCapActive: globalCapActive,
+      grandfatherCapPct: globalCapActive ? simulation.params.grandfatherCapPct : null,
+      lockedAccountCount: lockedAccounts.length,
+      lockedAccountNames: lockedAccounts.map((a) => a.accountName).slice(0, 5),
+      grandfatherMonths: anyProtectionActive ? simulation.params.grandfatherMonths : null,
     },
     kpis: {
       accountCount: simulation.kpis.accountCount,
@@ -157,13 +185,13 @@ export async function getOrRunBuyerPanel(
     personas,
   }
 
-  // 5. Cache live results in Postgres for repeat lookups
+  // 5. Cache live results in Postgres tied to cohort_id (cascades on 24h expiry)
   if (anyLiveSuccess) {
     await pool.query(
-      `INSERT INTO buyer_panel_cache (scenario_hash, payload_json, is_precomputed)
-       VALUES ($1, $2::jsonb, FALSE)
+      `INSERT INTO buyer_panel_cache (scenario_hash, cohort_id, payload_json, is_precomputed)
+       VALUES ($1, $2, $3::jsonb, FALSE)
        ON CONFLICT (scenario_hash) DO NOTHING`,
-      [simulation.scenarioHash, JSON.stringify(payload)]
+      [simulation.scenarioHash, simulation.cohort.id, JSON.stringify(payload)]
     )
   }
 
@@ -187,8 +215,9 @@ function buildPersonaPrompt(
     `Perspective: ${angle}`,
     `Grandfathering Cap Fact: ${capFact}`,
     `Strict rules:`,
-    `- Use ONLY the real account names, numbers, and cap facts provided.`,
-    `- Only mention a grandfathering cap or window if grandfatherCapActive is true.`,
+    `- Use ONLY the real account names, numbers, and cap/lock facts provided.`,
+    `- Only mention a grandfathering cap, account lock, or transition window if grandfatherCapActive is true or lockedAccountCount > 0.`,
+    `- If neither is active, do NOT offer a spend cap, rate lock, or transition buffer in the email.`,
     `- Keep migrationEmailBody short (2 to 3 crisp sentences max).`,
     `- Never use em dashes.`,
     `Respond ONLY with valid minified JSON matching:`,
@@ -355,16 +384,21 @@ function buildDeterministicFallbackPersona(
   const top = sim.accounts[0]
   const shockCount = sim.kpis.billShockCount
   const capActive = sim.params.grandfatherCapPct < 100
+  const locksActive = sim.params.grandfatheredAccountIds.length > 0
   const risk: BuyerPersonaResult["churnRisk"] =
     shockCount >= 8 ? "Critical" : shockCount >= 3 ? "High" : shockCount >= 1 ? "Medium" : "Low"
 
   const emailSubject = capActive
     ? `Your +${sim.params.grandfatherCapPct}% transition cap (${sim.params.grandfatherMonths} months)`
-    : "Upcoming hybrid credit pricing & spend-alert options"
+    : locksActive
+    ? `Your locked legacy rate (${sim.params.grandfatherMonths} months)`
+    : "Upcoming hybrid credit pricing update"
 
   const emailBody = capActive
-    ? `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Your account has a +${sim.params.grandfatherCapPct}% cap for ${sim.params.grandfatherMonths} months so your bill stays predictable while we right-size your pool.`
-    : `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Reply to configure usage alerts or lock in a committed credit tier before your next billing cycle.`
+    ? `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Your account has a +${sim.params.grandfatherCapPct}% cap for ${sim.params.grandfatherMonths} months while we right-size your credit pool.`
+    : locksActive
+    ? `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Your account is locked at its current monthly rate for ${sim.params.grandfatherMonths} months while we plan your credit tier.`
+    : `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Reply to review your current credit usage before the next billing cycle.`
 
   return {
     persona,
@@ -374,10 +408,10 @@ function buildDeterministicFallbackPersona(
     cached: false,
     latencyMs,
     topObjection: top
-      ? `${shockCount} accounts face >35% bill shock, led by ${top.accountName} (+${top.deltaPct}%). ${capActive ? `Even with a +${sim.params.grandfatherCapPct}% cap, renewal step-ups need advance notice.` : `No grandfathering cap is active on $${sim.params.overagePer1k}/1k overages.`}`
-      : `Transitioning to $${sim.params.baseFee} base + $${sim.params.overagePer1k}/1k credits needs clear usage alerts.`,
-    pricingLoophole: capActive
-      ? `After the ${sim.params.grandfatherMonths}-month cap expires, accounts hit steady-state overages unless moved onto committed credit pools.`
+      ? `${shockCount} accounts face >35% bill shock, led by ${top.accountName} (+${top.deltaPct}%). ${capActive ? `Even with a +${sim.params.grandfatherCapPct}% cap, renewal step-ups need advance notice.` : locksActive ? `${sim.params.grandfatheredAccountIds.length} account(s) are locked, but remaining heavy accounts face uncapped overages.` : `No grandfathering cap is active on $${sim.params.overagePer1k}/1k overages.`}`
+      : `Transitioning to $${sim.params.baseFee} base + $${sim.params.overagePer1k}/1k credits needs clear usage visibility.`,
+    pricingLoophole: capActive || locksActive
+      ? `After the ${sim.params.grandfatherMonths}-month protection window expires, accounts hit steady-state overages unless moved onto committed credit pools.`
       : "No grandfathering cap is active; heavy users will throttle usage or evaluate flat-rate competitors.",
     churnRisk: risk,
     migrationEmailSubject: emailSubject,

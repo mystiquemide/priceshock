@@ -109,7 +109,7 @@ Netlify's managed serverless Postgres (`getDatabase()` over `NETLIFY_DB_URL`) po
 
 - **Cached vs. Live:** Responses cache in Postgres `buyer_panel_cache` by SHA-256 `scenarioHash`. The default uncapped scenario ships precomputed (**15-26ms** measured live, 0 credits). Uncached custom scenarios run live parallel Gateway calls (**3.5-4.1s** measured live; repeat calls hit Postgres cache in **15-30ms**) and return per-persona `model`, `status`, `cached`, and `latencyMs`.
 - **Rate Limit & Guardrails:** Live uncached calls are limited to **10 per IP per hour** (`ai_rate_limits`); cached hits are unlimited. Prompts pass exact `grandfatherCapActive`, cap %, and window facts so models never invent a cap when uncapped. Failed providers degrade cleanly to a deterministic fallback.
-- **Data Handling:** Netlify AI Gateway does not store prompts or outputs ([Netlify AI Gateway docs](https://docs.netlify.com/build/ai-gateway/overview/)).
+- **Data Handling:** When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs ([Netlify AI Gateway docs](https://docs.netlify.com/build/ai-gateway/overview/)).
 
 ---
 
@@ -132,7 +132,7 @@ Netlify's managed serverless Postgres (`getDatabase()` over `NETLIFY_DB_URL`) po
 # Local deterministic SQL-math unit tests (5 tests, zero DB writes)
 node --test tests/sql-math.test.mjs
 
-# Read-only production smoke checks (10 checks, zero rows written to live DB)
+# Production smoke checks (10 checks; no user cohorts or scenarios written; backlash-match uses cached default input)
 bash tests/smoke.sh
 ```
 

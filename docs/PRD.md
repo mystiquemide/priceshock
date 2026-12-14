@@ -76,7 +76,7 @@ Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid
 - **AC-3 (CSV Upload):** Uploading a valid CSV (`account_name, segment, seats, monthly_credits, current_mrr, compute_cost`) inserts a new cohort in Postgres and immediately switches the workspace to that cohort; malformed CSVs return a clear 400 validation error.
 - **AC-4 (Grandfathering Override):** Toggling grandfathering on an account or setting a global cap (e.g., 20% max increase) immediately updates that account's status to `Grandfathered`, recalculates `new_bill`, and updates `grandfathering_cost_monthly`.
 - **AC-5 (Shareable Scenarios):** `POST /api/scenarios` persists a scenario to Postgres and returns an ID; `GET /s/[id]` renders the exact saved sliders, KPIs, and account table.
-- **AC-6 (Backlash Match):** `POST /api/backlash-match` queries Netlify Database (Postgres `tsvector` full-text search + SQL Euclidean metric distance) and returns the top 3 matching documented pricing backlash cases with verified source URLs, similarity scores, and mitigation takeaways.
+- **AC-6 (Backlash Match):** `POST /api/backlash-match` queries Netlify Database (Postgres `tsvector` full-text search + SQL Euclidean metric distance) and returns the top 3 matching documented pricing backlash cases with verified source URLs, pattern match scores (`metricScore` + `textScore`), and mitigation takeaways.
 - **AC-7 (3-Model AI Gateway Panel):** `POST /api/buyer-panel` invokes OpenAI, Anthropic, and Google Gemini in parallel via Netlify AI Gateway (zero hardcoded keys), handles partial provider failure gracefully with clear per-model status, and returns structured persona critiques + migration email drafts grounded in the top bill-shock accounts.
 
 ---

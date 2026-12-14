@@ -90,16 +90,24 @@ async function runDatabaseInit(): Promise<void> {
 
     CREATE TABLE IF NOT EXISTS buyer_panel_cache (
       scenario_hash TEXT PRIMARY KEY,
+      cohort_id TEXT REFERENCES cohorts(id) ON DELETE CASCADE,
       payload_json JSONB NOT NULL,
       is_precomputed BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    ALTER TABLE buyer_panel_cache
+      ADD COLUMN IF NOT EXISTS cohort_id TEXT REFERENCES cohorts(id) ON DELETE CASCADE;
+
     CREATE TABLE IF NOT EXISTS backlash_query_cache (
       query_hash TEXT PRIMARY KEY,
+      cohort_id TEXT REFERENCES cohorts(id) ON DELETE CASCADE,
       payload_json JSONB NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE backlash_query_cache
+      ADD COLUMN IF NOT EXISTS cohort_id TEXT REFERENCES cohorts(id) ON DELETE CASCADE;
 
     CREATE TABLE IF NOT EXISTS ai_rate_limits (
       ip_hash TEXT PRIMARY KEY,
@@ -179,12 +187,13 @@ async function runDatabaseInit(): Promise<void> {
   // 4. Upsert pre-computed buyer-panel cache for the default uncapped scenario hash
   const defaultHash = computeScenarioHash(DEFAULT_SIMULATION_PARAMS)
   await pool.query(
-    `INSERT INTO buyer_panel_cache (scenario_hash, payload_json, is_precomputed)
-     VALUES ($1, $2::jsonb, TRUE)
+    `INSERT INTO buyer_panel_cache (scenario_hash, cohort_id, payload_json, is_precomputed)
+     VALUES ($1, $2, $3::jsonb, TRUE)
      ON CONFLICT (scenario_hash) DO UPDATE SET
+       cohort_id = EXCLUDED.cohort_id,
        payload_json = EXCLUDED.payload_json,
        is_precomputed = TRUE
      WHERE buyer_panel_cache.is_precomputed = TRUE`,
-    [defaultHash, JSON.stringify(PRECOMPUTED_DEFAULT_BUYER_PANEL)]
+    [defaultHash, DEFAULT_COHORT_ID, JSON.stringify(PRECOMPUTED_DEFAULT_BUYER_PANEL)]
   )
 }

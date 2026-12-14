@@ -47,15 +47,16 @@ export async function GET() {
       aiGatewayConfigured,
     })
   } catch (err) {
+    const dbDown = isDatabaseError(err)
     return NextResponse.json(
       {
         ok: false,
         service: "priceshock",
-        db: isDatabaseError(err) ? "unavailable" : "error",
+        db: dbDown ? "unavailable" : "error",
         error: err instanceof Error ? err.message : String(err),
         aiGatewayConfigured,
       },
-      { status: 503 }
+      { status: dbDown ? 503 : 500 }
     )
   }
 }

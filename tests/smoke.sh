@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Production smoke checks against the default synthetic cohort.
+# Creates no user cohorts or scenarios; backlash-match uses the cached default input.
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-https://priceshock.netlify.app}"

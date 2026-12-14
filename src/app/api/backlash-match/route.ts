@@ -9,7 +9,12 @@ export const dynamic = "force-dynamic"
 export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
-    const ownerToken = extractOwnerToken(req, body)
+    const ownerToken = extractOwnerToken(req)
+
+    const cohortId =
+      typeof body.cohortId === "string" && body.cohortId.trim()
+        ? body.cohortId.trim()
+        : DEFAULT_SIMULATION_PARAMS.cohortId
 
     let shockSignature: [number, number, number, number]
     let profileText: string
@@ -33,10 +38,7 @@ export async function POST(req: Request) {
     } else {
       const sim = await runSimulation(
         {
-          cohortId:
-            typeof body.cohortId === "string" && body.cohortId.trim()
-              ? body.cohortId.trim()
-              : DEFAULT_SIMULATION_PARAMS.cohortId,
+          cohortId,
           baseFee: Number(body.baseFee ?? DEFAULT_SIMULATION_PARAMS.baseFee),
           includedCredits: Number(
             body.includedCredits ?? DEFAULT_SIMULATION_PARAMS.includedCredits
@@ -59,6 +61,7 @@ export async function POST(req: Request) {
     }
 
     const result = await matchBacklashCases({
+      cohortId,
       shockSignature,
       profileText,
       keywords,
@@ -69,7 +72,7 @@ export async function POST(req: Request) {
     if (err instanceof HttpStatusError) {
       return NextResponse.json({ error: err.message }, { status: err.status })
     }
-    const status = isDatabaseError(err) ? 503 : 400
+    const status = isDatabaseError(err) ? 503 : 500
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },
       { status }

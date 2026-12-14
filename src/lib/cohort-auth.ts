@@ -9,21 +9,10 @@ export function hashSecret(value: string): string {
   return crypto.createHash("sha256").update(value).digest("hex")
 }
 
-export function extractOwnerToken(
-  req: Request,
-  body?: Record<string, unknown> | null
-): string | null {
+// Accept owner token ONLY via the x-owner-token request header (never via query string)
+export function extractOwnerToken(req: Request): string | null {
   const headerToken = req.headers.get("x-owner-token")?.trim()
-  if (headerToken) return headerToken
-
-  const url = new URL(req.url)
-  const queryToken = url.searchParams.get("ownerToken")?.trim()
-  if (queryToken) return queryToken
-
-  if (body && typeof body.ownerToken === "string" && body.ownerToken.trim()) {
-    return body.ownerToken.trim()
-  }
-  return null
+  return headerToken || null
 }
 
 export interface CohortAccessRecord {
@@ -42,6 +31,8 @@ export class HttpStatusError extends Error {
   }
 }
 
+// Deletes expired uploaded cohorts; ON DELETE CASCADE removes associated accounts,
+// scenarios, buyer_panel_cache, and backlash_query_cache rows.
 export async function purgeExpiredCohorts(): Promise<void> {
   const { pool } = getDatabase()
   await pool.query(
@@ -73,7 +64,7 @@ export async function assertCohortAccess(
     if (!ownerToken || !expectedHash || hashSecret(ownerToken) !== expectedHash) {
       throw new HttpStatusError(
         401,
-        "Valid owner token (x-owner-token header or ownerToken) is required to access uploaded cohorts."
+        "Valid x-owner-token header is required to access uploaded cohorts."
       )
     }
   }
@@ -87,19 +78,35 @@ export async function assertCohortAccess(
   }
 }
 
+const PG_CONNECTION_OR_SYSTEM_SQLSTATE = /^(08|53|57|58|XX)/
+const DB_NETWORK_ERROR_CODES = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ENOTFOUND",
+  "EPIPE",
+  "EHOSTUNREACH",
+])
+
 export function isDatabaseError(err: unknown): boolean {
   if (err instanceof MissingDatabaseConnectionError) return true
   if (!err || typeof err !== "object") return false
-  const e = err as { code?: string; message?: string }
-  if (typeof e.code === "string" && /^(08|53|57|58|XX|42P)/.test(e.code)) {
-    return true
+
+  const e = err as {
+    name?: string
+    code?: string
+    errno?: string
+    severity?: string
+    routine?: string
   }
-  const msg = String(e.message ?? "").toLowerCase()
-  return (
-    msg.includes("econnrefused") ||
-    msg.includes("connection terminated") ||
-    msg.includes("timeout") ||
-    msg.includes("database") ||
-    msg.includes("neon")
-  )
+
+  if (e.name === "NeonDbError" || e.name === "DatabaseError") return true
+  if (typeof e.severity === "string" && typeof e.code === "string") {
+    return PG_CONNECTION_OR_SYSTEM_SQLSTATE.test(e.code)
+  }
+  if (typeof e.code === "string") {
+    if (PG_CONNECTION_OR_SYSTEM_SQLSTATE.test(e.code)) return true
+    if (DB_NETWORK_ERROR_CODES.has(e.code)) return true
+  }
+  return false
 }

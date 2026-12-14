@@ -89,7 +89,6 @@ PriceShock is a public, login-free web application hosted on Netlify that enable
 │       ├── csv-parser.ts                 # Forgiving CSV/JSON cohort parser & validator
 │       └── ai-gateway.ts                 # 3-model Netlify AI Gateway caller (Anthropic, OpenAI, Gemini) with cache & fallback
 ├── .env.example
-├── memory.md
 ├── netlify.toml
 └── package.json
 ```
