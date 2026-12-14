@@ -9,7 +9,7 @@
 - **Submission Fields Required:** Live public URL (`https://priceshock.netlify.app`), Track/Theme (Track 2: Work Tools), Primitives used (Netlify Database + Netlify AI Gateway), Netlify team slug (`mide27145`). **No video required.**
 - **Deadline:** Tue Dec 15, 2026, 07:59 UTC (Mon Dec 14, 11:59 pm PT). **No new production deploys after cutoff.** App must remain free, no-login, and public through Dec 31.
 - **Builder:** MystiqueMide (Solo)
-- **Repo Path:** `/root/projects/priceshock-app` (fresh private repo `https://github.com/mystiquemide/priceshock-app`, zero boilerplate; legacy `/root/projects/priceshock` left untouched)
+- **Repo:** `https://github.com/mystiquemide/priceshock` (private; local folder `/root/projects/priceshock-app`; old boilerplate repo renamed to `mystiquemide/priceshock-legacy`)
 - **Git Identity:** `MystiqueMide <splashmediahub@gmail.com>`
 
 ## PROJECT STRUCTURE & ARCHITECTURE

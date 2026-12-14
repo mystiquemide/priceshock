@@ -1,14 +1,27 @@
 # PriceShock
 
-**See the bill shock - and what capping it actually costs - before you ship the price.**
+**Every SaaS pricing change looks great in a spreadsheet - until your biggest customer's bill doubles.**
 
-PriceShock is a SaaS pricing migration and bill-shock simulator for founders, Heads of Product, RevOps, and Finance teams moving from flat per-seat subscriptions to hybrid or credit-based pricing.
+When a software team moves from flat per-seat subscriptions to hybrid or credit-based pricing, two bad things happen in the dark: heavy power accounts get slammed with surprise >35% bill spikes, and nobody knows what protecting them with a grandfathering cap will actually cost until renewal emails start bouncing back.
 
-Replaying a 50-account synthetic cohort under a `$99 base + 25k included credits + $3.50/1k overage` rule raises steady-state MRR from `$31,750` to `$37,349.50` (`+17.64%`), while hitting 9 accounts with >35% bill shock. Applying a `+20%` grandfathering cap for 6 months costs **`$4,566.60/month` (`$27,399.60` total over the window)** while holding during-window MRR at `$32,782.90` (`+3.25%`) and eliminating >35% shock spikes. PriceShock computes every dollar of that tradeoff deterministically in **Netlify Database (serverless Postgres)**, then optionally stress-tests the exact numbers with 3 buyer personas via **Netlify AI Gateway**.
+**PriceShock** replays your customer usage cohort in serverless Postgres (**Netlify Database**) so you see every account's bill delta, steady-state MRR, during-window MRR, and exact grandfathering cost before a single customer sees a new invoice. Then an optional, cached 3-model buyer panel (**Netlify AI Gateway**) stress-tests your numbers from three buyer viewpoints and drafts short migration emails.
 
-- **Live Public URL:** https://priceshock.netlify.app *(free, no login required)*
+- **Live URL:** https://priceshock.netlify.app *(free, public, no login required)*
 - **Featured Primitive:** Netlify Database (`@netlify/database`, serverless Postgres)
-- **AI Layer:** Netlify AI Gateway (zero external API keys; [Netlify AI Gateway does not store prompts or outputs](https://docs.netlify.com/build/ai-gateway/overview/))
+- **AI Layer:** Netlify AI Gateway (zero external keys; [Netlify AI Gateway does not store prompts or outputs](https://docs.netlify.com/build/ai-gateway/overview/))
+
+---
+
+## What Happens When You Drag the Slider
+
+Using the pre-loaded **50-account synthetic B2B AI SaaS cohort** (`$31,750/mo` flat-seat MRR, `30.95%` gross margin):
+
+| Scenario | Steady-State MRR (Post-Window) | During-Window MRR | Grandfathering Cost | Gross Margin | Accounts >35% Shock |
+|---|---|---|---|---|---|
+| **1. Uncapped Hybrid** (`$99 base`, `25k credits`, `$3.50/1k`) | `$37,349.50` (`+17.64%`) | `$37,349.50` | `$0/mo` | `41.30%` | **9** (Apex AI Holdings `+101.57%`, Driftwood AI `+93.29%`) |
+| **2. +20% Cap for 6 Months** (same pricing rules) | `$37,349.50` (`+17.64%`) | `$32,782.90` (`+3.25%`) | **`$4,566.60/mo`** (`$27,399.60` total) | `33.13%` (window) / `41.30%` (steady) | **0** (13 accounts protected) |
+
+In one move, you see the real tradeoff: protecting 13 accounts from bill shock costs **`$4,566.60/mo`** (`$27,399.60` over 6 months), still lifts during-window MRR by `+$1,032.90/mo`, and preserves the full `$37,349.50` steady-state run rate once the window ends.
 
 ---
 
@@ -18,12 +31,12 @@ Replaying a 50-account synthetic cohort under a `$99 base + 25k included credits
 # 1. Live DB health, table counts, matching mode, and AI Gateway config
 curl -s https://priceshock.netlify.app/api/health
 
-# 2. Uncapped hybrid migration ($31,750 -> $37,349.50 steady-state MRR, 9 accounts >35% shock)
+# 2. Uncapped hybrid migration (steady-state MRR $37,349.50, 9 accounts >35% shock)
 curl -s -X POST https://priceshock.netlify.app/api/simulate \
   -H "Content-Type: application/json" \
   -d '{"baseFee":99,"includedCredits":25000,"overagePer1k":3.5,"grandfatherCapPct":100,"grandfatherMonths":6}'
 
-# 3. Apply a +20% grandfathering cap for 6 months ($4,566.60/mo window cost, $27,399.60 total)
+# 3. Apply +20% cap for 6 months ($4,566.60/mo window cost, $27,399.60 total)
 curl -s -X POST https://priceshock.netlify.app/api/simulate \
   -H "Content-Type: application/json" \
   -d '{"baseFee":99,"includedCredits":25000,"overagePer1k":3.5,"grandfatherCapPct":20,"grandfatherMonths":6}'
@@ -43,20 +56,14 @@ curl -s -X POST https://priceshock.netlify.app/api/buyer-panel \
 
 ## Formulas (Deterministic Postgres SQL)
 
-All billing arithmetic executes inside parameterized Postgres SQL in [src/lib/simulation.ts](src/lib/simulation.ts). No LLM touches pricing math.
+All billing math runs inside parameterized Postgres SQL in [src/lib/simulation.ts](src/lib/simulation.ts). No LLM touches arithmetic.
 
-- **Steady-State Account Bill (`raw_new_bill`):**
-  `base_fee + (GREATEST(0, monthly_credits - included_credits) / 1000.0) * overage_per_1k`
-- **During-Window Account Bill (`new_bill`):**
-  - If explicitly locked by `grandfatheredAccountIds`: `LEAST(raw_new_bill, current_mrr)`
-  - Else if `grandfatherCapPct < 100`: `LEAST(raw_new_bill, current_mrr * (1 + grandfatherCapPct / 100.0))`
-  - Else: `raw_new_bill`
-- **Steady-State MRR (`projectedMrrSteadyState`):** `SUM(raw_new_bill)` (post-window run rate)
-- **During-Window MRR (`projectedMrrDuringWindow`):** `SUM(new_bill)` (collected while cap/locks apply)
-- **Monthly Grandfathering Cost (`grandfatherCostMonthly`):** `SUM(GREATEST(0, raw_new_bill - new_bill))`
-- **Total Window Cost (`grandfatherTotalWindowCost`):** `grandfatherCostMonthly * grandfatherMonths`
-- **Break-Even Churn (`breakEvenChurnSteadyStatePct` / `breakEvenChurnDuringWindowPct`):** `(1 - currentMrr / projectedMrr) * 100`
-- **Risk Tiers:** `Grandfathered` (capped/locked) | `Bill Shock` (`delta_pct > 35%`) | `Watch` (`15% < delta_pct <= 35%`) | `Safe` (`delta_pct <= 15%`)
+- **Steady-State Bill (`raw_new_bill`):** `base_fee + (GREATEST(0, monthly_credits - included_credits) / 1000.0) * overage_per_1k`
+- **During-Window Bill (`new_bill`):** `LEAST(raw_new_bill, current_mrr)` if account-locked; `LEAST(raw_new_bill, current_mrr * (1 + grandfatherCapPct / 100))` if `grandfatherCapPct < 100`; else `raw_new_bill`
+- **Steady-State vs. Window MRR:** `projectedMrrSteadyState = SUM(raw_new_bill)` | `projectedMrrDuringWindow = SUM(new_bill)`
+- **Cap Cost:** `grandfatherCostMonthly = SUM(GREATEST(0, raw_new_bill - new_bill))` | `grandfatherTotalWindowCost = grandfatherCostMonthly * grandfatherMonths`
+- **Break-Even Churn:** `(1 - currentMrr / projectedMrr) * 100` (computed for both steady-state and window MRR)
+- **Risk Tiers:** `Grandfathered` | `Bill Shock` (`delta_pct > 35%`) | `Watch` (`15% < delta_pct <= 35%`) | `Safe` (`delta_pct <= 15%`)
 
 ---
 
@@ -64,67 +71,68 @@ All billing arithmetic executes inside parameterized Postgres SQL in [src/lib/si
 
 | Capability | Uses AI? | Engine |
 |---|---|---|
-| Per-account bills, deltas, steady-state vs. window MRR | **No** | Deterministic Postgres SQL (`@netlify/database`) |
-| Grandfathering caps, monthly & total window cost | **No** | Deterministic Postgres SQL |
-| Scenario snapshots & replay verification | **No** | Postgres `scenarios` table + SHA-256 `scenarioHash` |
-| CSV/JSON cohort upload, privacy tokens & 24h TTL | **No** | TypeScript parser + Postgres transactions |
+| Per-account bills, steady-state vs. window MRR, cap cost | **No** | Deterministic Postgres SQL (`@netlify/database`) |
+| Saved scenario snapshots & replay hash verification | **No** | Postgres `scenarios` table + SHA-256 `scenarioHash` |
+| CSV/JSON upload validation, owner tokens & 24h TTL | **No** | TypeScript parser + Postgres transactions |
 | Historical pricing backlash pattern matching | **No** | Postgres `tsvector` (`ts_rank`) + SQL L2 metric distance |
 | 3-Model Buyer Revolt Panel & short migration emails | **Yes** | **Netlify AI Gateway** (Anthropic, OpenAI, Gemini), cached in Postgres with deterministic fallback |
 
 ---
 
-## Netlify Database (`@netlify/database` - Featured Primitive)
+## Netlify Database (`@netlify/database`)
 
-PriceShock runs on Netlify's managed serverless Postgres (`getDatabase()` over `NETLIFY_DB_URL`):
+Netlify's managed serverless Postgres (`getDatabase()` over `NETLIFY_DB_URL`) powers storage, computation, search, privacy, and caching across 7 tables: `cohorts`, `accounts` (`UNIQUE (cohort_id, account_name)`), `scenarios`, `backlash_cases` (stored `search_tsv TSVECTOR`), `buyer_panel_cache`, `backlash_query_cache`, and `ai_rate_limits`.
 
-- **Schema (7 tables):** `cohorts`, `accounts` (with `UNIQUE (cohort_id, account_name)`), `scenarios`, `backlash_cases` (with generated `search_tsv TSVECTOR`), `buyer_panel_cache`, `backlash_query_cache`, and `ai_rate_limits`.
-- **Race-Free Seeding & Migrations:** Default 50-account synthetic cohort (`default-synthetic-50`, explicitly flagged `isSynthetic: true`) seeds inside a single Postgres transaction using `INSERT INTO cohorts ... ON CONFLICT DO NOTHING RETURNING id`, inserting accounts only when the cohort row is created. Schema updates live under `netlify/database/migrations/`.
-- **Upload Privacy & 24h TTL:** `GET /api/cohorts` lists only synthetic cohorts publicly. `POST /api/cohorts` returns a random `ownerToken` (`ps_tok_...`, stored hashed) required via `x-owner-token` header for all simulate, scenario, backlash, and buyer-panel calls on uploaded cohorts. Uploaded cohorts auto-expire and delete after 24 hours.
-- **Saved Scenarios & Replay Check:** `POST /api/scenarios` stores a verified `snapshot` under a 96-bit ID (`ps_<24hex>`). `GET /api/scenarios/[id]` returns the stored `snapshot` alongside a fresh `replayCheck` (`matched`, `snapshotHash`, `replayHash`, `recomputedKpis`).
+- **Race-Free Seeding & Migrations:** The 50-account synthetic sample cohort (`default-synthetic-50`, `isSynthetic: true`) seeds inside one Postgres transaction (`INSERT INTO cohorts ... ON CONFLICT DO NOTHING RETURNING id`), inserting accounts only when the cohort is created. Migrations live in `netlify/database/migrations/`.
+- **Upload Privacy & 24h TTL:** `GET /api/cohorts` lists only synthetic cohorts publicly. `POST /api/cohorts` returns a random `ownerToken` (`ps_tok_...`, stored hashed) required via `x-owner-token` for simulate, scenario, backlash, and buyer-panel calls on uploaded cohorts. Uploads auto-delete after 24 hours (or immediately via `DELETE /api/cohorts`).
+- **Saved Scenarios & Replay Check:** `POST /api/scenarios` stores a verified snapshot under a 96-bit ID (`ps_<24hex>`). `GET /api/scenarios/[id]` returns both the stored `snapshot` and a live `replayCheck` (`matched`, `snapshotHash`, `replayHash`, `recomputedKpis`).
+
+### API Routes
+
+| Route | Purpose |
+|---|---|
+| `GET /api/health` | DB health (`503` if unavailable), counts, `matchingMode`, `aiGatewayConfigured` |
+| `GET / POST / DELETE /api/cohorts` | List synthetic cohorts, upload private CSV/JSON (`ownerToken` + 24h TTL), or delete own upload |
+| `POST /api/simulate` | Deterministic Postgres SQL simulation (~33-80ms measured live on 50 accounts) |
+| `GET / POST /api/scenarios`, `GET /api/scenarios/[id]` | Save scenario snapshot and reload with live `replayCheck` |
+| `POST /api/backlash-match` | Pattern-match shock profile against 6 documented backlashes (cached in Postgres) |
+| `POST /api/buyer-panel` | Cached or live 3-model buyer panel with per-IP live rate limit and fallback |
 
 ---
 
 ## Netlify AI Gateway (Live vs. Cached)
 
-`POST /api/buyer-panel` runs 3 buyer personas in parallel (`Promise.allSettled`) via Netlify AI Gateway with zero external API keys:
-
+`POST /api/buyer-panel` runs 3 personas in parallel (`Promise.allSettled`) with zero external API keys:
 - **Enterprise CFO:** Anthropic `claude-haiku-4-5`
 - **Power-User Champion:** OpenAI `gpt-4o-mini`
 - **Churn-Risk SMB:** Google Gemini `gemini-3.1-flash-lite`
 
-**Live vs. Cached Behavior:**
-- **Precomputed Default & Scenario Cache:** Every response is cached in Postgres `buyer_panel_cache` by SHA-256 `scenarioHash`. The default uncapped scenario ships with a precomputed cache entry (`~16-26ms`, 0 AI credits). Repeat calls for any custom scenario also hit Postgres cache (`~15-30ms`).
-- **Live Calls & Rate Limit:** Uncached custom scenarios run live parallel Gateway calls (`~3.5-4.1s`), return per-persona `model`, `status`, `cached`, and `latencyMs`, and are rate-limited to **10 live uncached calls per IP per hour** (`ai_rate_limits` table; cached hits are unlimited).
-- **Fact-Grounded Prompts & Fallback:** Prompts pass the exact `grandfatherCapActive`, cap %, and window months so models never invent a cap when uncapped. If any provider fails, that persona degrades cleanly to a deterministic fallback.
-- **Data Handling:** Netlify AI Gateway does not store prompts or outputs ([Netlify AI Gateway documentation](https://docs.netlify.com/build/ai-gateway/overview/)).
+- **Cached vs. Live:** Responses cache in Postgres `buyer_panel_cache` by SHA-256 `scenarioHash`. The default uncapped scenario ships precomputed (**15-26ms** measured live, 0 credits). Uncached custom scenarios run live parallel Gateway calls (**3.5-4.1s** measured live; repeat calls hit Postgres cache in **15-30ms**) and return per-persona `model`, `status`, `cached`, and `latencyMs`.
+- **Rate Limit & Guardrails:** Live uncached calls are limited to **10 per IP per hour** (`ai_rate_limits`); cached hits are unlimited. Prompts pass exact `grandfatherCapActive`, cap %, and window facts so models never invent a cap when uncapped. Failed providers degrade cleanly to a deterministic fallback.
+- **Data Handling:** Netlify AI Gateway does not store prompts or outputs ([Netlify AI Gateway docs](https://docs.netlify.com/build/ai-gateway/overview/)).
 
 ---
 
 ## Backlash Pattern Matching & Scoring Rubric
 
-`POST /api/backlash-match` scores 6 documented SaaS pricing backlashes using Postgres full-text search plus SQL Euclidean metric distance (cached in `backlash_query_cache`):
+`POST /api/backlash-match` ranks 6 documented SaaS pricing backlashes without embeddings, returning `patternMatchScore`, `metricScore`, and `textScore` separately:
 
-- **Published Rubric (`0-100`):**
-  - `metricScore` (**0 to 75**): `GREATEST(0, 1 - L2_distance(scenario_signature, case_signature) / 2.0) * 75` across 4 normalized `[0..1]` metrics: `[shock_rate, median_delta, enterprise_shock_ratio, overage_sensitivity]`.
-  - `textScore` (**0 to 25**): `LEAST(25, ts_rank(search_tsv, websearch_to_tsquery('english', query)) * 100)`.
-  - `patternMatchScore` = `metricScore + textScore` (both components returned separately in JSON).
-- **Verified Real Sources (6 cases):**
-  1. **Unity (2023)** - [Runtime Fee Cancellation](https://unity.com/blog/unity-is-canceling-the-runtime-fee)
-  2. **Heroku (2022)** - [Free Tier Removal](https://www.heroku.com/blog/next-chapter/)
-  3. **Docker (2023)** - [Free Team Plan Sunset Reversal](https://www.docker.com/blog/no-longer-sunsetting-the-free-team-plan/)
-  4. **Reddit (2023)** - [Data API Pricing Controversy](https://en.wikipedia.org/wiki/2023_Reddit_API_controversy)
-  5. **Broadcom / VMware (2024)** - [Perpetual-to-Subscription Bundling](https://en.wikipedia.org/wiki/VMware#Acquisition_by_Broadcom)
-  6. **Adobe (2024)** - [FTC/DOJ Suit Over Hidden Termination Fees](https://www.theverge.com/2024/6/17/24180196/adobe-us-ftc-doj-sues-subscriptions-cancel)
+- **`metricScore` (0-75):** `GREATEST(0, 1 - L2_distance(scenario_sig, case_sig) / 2.0) * 75` across 4 normalized metrics: `[shock_rate, median_delta, enterprise_shock_ratio, overage_sensitivity]`.
+- **`textScore` (0-25):** `LEAST(25, ts_rank(search_tsv, websearch_to_tsquery('english', query)) * 100)`.
+- **`patternMatchScore` (0-100):** `metricScore + textScore`.
+
+**Documented Sources (all verified HTTP 200):**
+[Unity (2023)](https://unity.com/blog/unity-is-canceling-the-runtime-fee) | [Heroku (2022)](https://www.heroku.com/blog/next-chapter/) | [Docker (2023)](https://www.docker.com/blog/no-longer-sunsetting-the-free-team-plan/) | [Reddit (2023)](https://en.wikipedia.org/wiki/2023_Reddit_API_controversy) | [Broadcom/VMware (2024)](https://en.wikipedia.org/wiki/VMware#Acquisition_by_Broadcom) | [Adobe (2024)](https://www.theverge.com/2024/6/17/24180196/adobe-us-ftc-doj-sues-subscriptions-cancel)
 
 ---
 
 ## Tests
 
 ```bash
-# 1. Local deterministic SQL-math unit tests (zero DB mutations)
+# Local deterministic SQL-math unit tests (5 tests, zero DB writes)
 node --test tests/sql-math.test.mjs
 
-# 2. Read-only production smoke checks (zero rows written to live DB)
+# Read-only production smoke checks (10 checks, zero rows written to live DB)
 bash tests/smoke.sh
 ```
 
@@ -133,14 +141,14 @@ bash tests/smoke.sh
 ## Setup & Deployment
 
 ```bash
-git clone https://github.com/mystiquemide/priceshock-app.git
-cd priceshock-app
+git clone https://github.com/mystiquemide/priceshock.git
+cd priceshock
 npm install
 cp .env.example .env
 npx netlify dev
 ```
 
-Deploy to Netlify (`netlify.toml` provisions Netlify Database and applies `netlify/database/migrations/`):
+Deploy to Netlify (`netlify.toml` runs `npm run build`, provisions Netlify Database, and applies `netlify/database/migrations/`):
 ```bash
 npx netlify link --id <your-site-id>
 npx netlify deploy --prod
@@ -150,7 +158,7 @@ npx netlify deploy --prod
 
 ## Honest Limits
 
-- **Synthetic Default Dataset:** The pre-loaded 50-account B2B AI SaaS cohort (`default-synthetic-50`) is **synthetic sample data** (`isSynthetic: true`).
-- **Postgres FTS + Metric Distance (No Embeddings):** Netlify AI Gateway does not expose an `/embeddings` endpoint, so backlash matching uses deterministic Postgres `tsvector` full-text search and SQL metric distance.
-- **No Billing Writeback or Multi-Currency:** USD only; does not mutate Stripe, Orb, or Metronome; migration emails are short copy-ready drafts.
-- **24-Hour Upload Retention & Unaudited Scope:** Uploaded cohorts require their returned `ownerToken` and auto-delete after 24 hours. This is an unaudited hackathon build; do not upload regulated PII.
+- **Synthetic Default Cohort:** The 50-account sample (`default-synthetic-50`) is **synthetic sample data** (`isSynthetic: true`).
+- **No Embeddings:** Netlify AI Gateway does not expose an `/embeddings` endpoint; backlash matching uses Postgres `tsvector` full-text search and SQL metric distance.
+- **Scope:** USD only; no live writeback to Stripe, Orb, or Metronome; migration emails are short copy-ready drafts.
+- **Privacy & Audit:** Uploaded cohorts require `ownerToken` and auto-delete after 24 hours. Unaudited hackathon build; do not upload regulated PII.
