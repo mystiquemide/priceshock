@@ -65,7 +65,7 @@ export async function GET(
     const replayHash = simulation.scenarioHash
     const matched =
       snapshotHash === replayHash &&
-      JSON.stringify(snapshot.kpis ?? null) === JSON.stringify(simulation.kpis)
+      canonicalJson(snapshot.kpis ?? null) === canonicalJson(simulation.kpis)
 
     return NextResponse.json({
       scenario: {
@@ -91,4 +91,15 @@ export async function GET(
       { status: isDatabaseError(err) ? 503 : 500 }
     )
   }
+}
+
+function canonicalJson(val: unknown): string {
+  if (!val || typeof val !== "object" || Array.isArray(val)) {
+    return JSON.stringify(val)
+  }
+  const sorted: Record<string, unknown> = {}
+  for (const key of Object.keys(val as Record<string, unknown>).sort()) {
+    sorted[key] = (val as Record<string, unknown>)[key]
+  }
+  return JSON.stringify(sorted)
 }
