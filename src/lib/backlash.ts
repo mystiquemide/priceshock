@@ -16,14 +16,20 @@ export interface BacklashMatchItem {
   summary: string
   mitigationLesson: string
   sourceUrl: string
-  similarityPct: number
+  patternMatchScore: number
+  metricScore: number
+  textScore: number
 }
 
 export interface BacklashMatchResult {
   cached: boolean
   matchingMode: "postgres-fts-and-metric-distance"
+  rubric: string
   matches: BacklashMatchItem[]
 }
+
+export const BACKLASH_RUBRIC =
+  "patternMatchScore (0-100) = metricScore (0-75 from SQL L2 distance over 4 normalized cohort shock metrics) + textScore (0-25 from Postgres ts_rank over search_tsv)"
 
 export async function matchBacklashCases(
   input: BacklashMatchInput
@@ -35,6 +41,7 @@ export async function matchBacklashCases(
     .createHash("sha256")
     .update(
       JSON.stringify({
+        v: 2,
         sig: input.shockSignature.map((n) => Number(n.toFixed(2))),
         text: input.profileText.trim().toLowerCase(),
         kw: (input.keywords ?? "").trim().toLowerCase(),
@@ -43,7 +50,6 @@ export async function matchBacklashCases(
     .digest("hex")
     .slice(0, 32)
 
-  // 1. Check cache in Netlify Database first
   const cachedRes = await pool.query(
     "SELECT payload_json FROM backlash_query_cache WHERE query_hash = $1",
     [queryHash]
@@ -53,42 +59,52 @@ export async function matchBacklashCases(
     return { ...cachedPayload, cached: true }
   }
 
-  // 2. Match via Postgres Full-Text Search (tsvector / ts_rank) + SQL Euclidean metric distance
   const [s0, s1, s2, s3] = input.shockSignature
   const ftsQuery =
     (input.keywords && input.keywords.trim()) ||
     buildKeywordsFromSignature(input.shockSignature)
 
   const rows = await pool.query(
-    `SELECT
-      id, company, year, title, summary, mitigation_lesson, source_url,
-      ROUND(
-        (
-          GREATEST(
-            0,
-            1.0 - SQRT(
-              POWER(COALESCE((shock_signature->>0)::float8, 0) - $1::float8, 2) +
-              POWER(COALESCE((shock_signature->>1)::float8, 0) - $2::float8, 2) +
-              POWER(COALESCE((shock_signature->>2)::float8, 0) - $3::float8, 2) +
-              POWER(COALESCE((shock_signature->>3)::float8, 0) - $4::float8, 2)
-            ) / 2.0
-          ) * 75.0
-          + LEAST(25.0, ts_rank(search_tsv, websearch_to_tsquery('english', $5)) * 100.0)
-        )::numeric,
-        1
-      )::float8 AS similarity_pct
-     FROM backlash_cases
-     ORDER BY similarity_pct DESC, year DESC
+    `WITH scored AS (
+       SELECT
+         id, company, year, title, summary, mitigation_lesson, source_url,
+         ROUND(
+           (
+             GREATEST(
+               0,
+               1.0 - SQRT(
+                 POWER(COALESCE((shock_signature->>0)::float8, 0) - $1::float8, 2) +
+                 POWER(COALESCE((shock_signature->>1)::float8, 0) - $2::float8, 2) +
+                 POWER(COALESCE((shock_signature->>2)::float8, 0) - $3::float8, 2) +
+                 POWER(COALESCE((shock_signature->>3)::float8, 0) - $4::float8, 2)
+               ) / 2.0
+             ) * 75.0
+           )::numeric,
+           1
+         )::float8 AS metric_score,
+         ROUND(
+           LEAST(25.0, ts_rank(search_tsv, websearch_to_tsquery('english', $5)) * 100.0)::numeric,
+           1
+         )::float8 AS text_score
+       FROM backlash_cases
+     )
+     SELECT
+       id, company, year, title, summary, mitigation_lesson, source_url,
+       metric_score,
+       text_score,
+       ROUND((metric_score + text_score)::numeric, 1)::float8 AS pattern_match_score
+     FROM scored
+     ORDER BY pattern_match_score DESC, year DESC
      LIMIT 3`,
     [s0, s1, s2, s3, ftsQuery]
   )
 
   const payload: Omit<BacklashMatchResult, "cached"> = {
     matchingMode: "postgres-fts-and-metric-distance",
+    rubric: BACKLASH_RUBRIC,
     matches: rows.rows.map(mapRow),
   }
 
-  // 3. Cache result in Postgres
   await pool.query(
     `INSERT INTO backlash_query_cache (query_hash, payload_json)
      VALUES ($1, $2::jsonb)
@@ -108,7 +124,9 @@ function mapRow(r: Record<string, unknown>): BacklashMatchItem {
     summary: String(r.summary),
     mitigationLesson: String(r.mitigation_lesson),
     sourceUrl: String(r.source_url),
-    similarityPct: Math.max(0, Math.min(99.9, Number(r.similarity_pct))),
+    patternMatchScore: Math.max(0, Math.min(100, Number(r.pattern_match_score))),
+    metricScore: Math.max(0, Math.min(75, Number(r.metric_score))),
+    textScore: Math.max(0, Math.min(25, Number(r.text_score))),
   }
 }
 

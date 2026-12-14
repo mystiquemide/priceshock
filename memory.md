@@ -14,7 +14,7 @@
 
 ## PROJECT STRUCTURE & ARCHITECTURE
 - **Core (Built & Verified):** Deterministic Postgres SQL bill-shock engine (`@netlify/database`), 50-account synthetic B2B AI SaaS sample cohort + CSV upload, live hybrid-pricing simulation, shareable persisted scenarios (`/api/scenarios`), and Postgres full-text search (`tsvector`/`ts_rank`) + SQL metric distance historical backlash matcher (`backlash_query_cache`).
-- **Secondary (Cached & Fallback-Safe):** 3-model ZDR buyer panel via Netlify AI Gateway (Anthropic `claude-haiku-4-5`, OpenAI `gpt-4o-mini`, Google Gemini `gemini-3.1-flash-lite`), cached in `buyer_panel_cache` by SHA-256 `scenario_hash` with a pre-computed default scenario result and deterministic fallback.
+- **Secondary (Cached & Fallback-Safe):** 3-model Netlify AI Gateway buyer panel via Netlify AI Gateway (Anthropic `claude-haiku-4-5`, OpenAI `gpt-4o-mini`, Google Gemini `gemini-3.1-flash-lite`), cached in `buyer_panel_cache` by SHA-256 `scenario_hash` with a pre-computed default scenario result and deterministic fallback.
 - **Stretch (Cut First If Behind):** Morning "Accounts at Risk" Watchlist (`/watchlist`).
 
 ## DATABASE TABLES (`@netlify/database` - Serverless Postgres)
@@ -31,7 +31,7 @@
 - `POST /api/simulate` (deterministic Postgres SQL bill-shock engine)
 - `POST /api/scenarios`, `GET /api/scenarios/[id]` (persist & fetch shareable scenarios)
 - `POST /api/backlash-match` (Postgres `tsvector` full-text search + SQL metric distance, cached)
-- `POST /api/buyer-panel` (scenario-hash cached 3-model ZDR AI Gateway panel + deterministic fallback)
+- `POST /api/buyer-panel` (scenario-hash cached 3-model Netlify AI Gateway AI Gateway panel + deterministic fallback)
 
 ## PRIMITIVES & CREDENTIALS STATUS
 - **GitHub CLI (`gh`):** Authenticated as `mystiquemide`. Private repo: `https://github.com/mystiquemide/priceshock`.

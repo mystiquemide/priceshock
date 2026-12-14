@@ -19,9 +19,9 @@ PriceShock is a public, login-free web application hosted on Netlify that enable
    - Stores customer usage cohorts (`cohorts`, `accounts`), saved pricing scenarios (`scenarios`), verified historical SaaS pricing backlash cases (`backlash_cases`), and cached AI buyer-panel responses (`buyer_panel_cache`).
    - Executes all core bill-shock, net MRR, gross margin, break-even churn, and grandfathering math deterministically in SQL.
    - Uses Postgres Full-Text Search (`tsvector` / `ts_rank`) combined with SQL Euclidean metric distance over normalized cohort shock metrics for historical backlash matching, cached in Postgres.
-3. **Netlify AI Gateway (ZDR Multi-Provider Proxy):**
+3. **Netlify AI Gateway (Netlify AI Gateway Multi-Provider Proxy):**
    - Auto-injects zero-key credentials for **Anthropic** (`@anthropic-ai/sdk`), **OpenAI** (`openai`), and **Google Gemini** (`@google/genai`) after the first production Netlify deploy.
-   - Routes all buyer-panel requests through Zero Data Retention (ZDR) pathways.
+   - Routes all buyer-panel requests through no-storage routing (Netlify AI Gateway does not store prompts or outputs) pathways.
    - Strictly gated behind `buyer_panel_cache` (keyed by deterministic SHA-256 `scenario_hash`) to protect free-plan credits and guarantee sub-second repeat loads.
 
 ---
@@ -34,7 +34,7 @@ PriceShock is a public, login-free web application hosted on Netlify that enable
 | Styling | Tailwind CSS v4 (`@theme inline`) | Fast dark-first Fintech tokens, zero runtime CSS overhead |
 | Database | `@netlify/database` (Serverless Postgres) | Required Track 2 primitive; `getDatabase()` -> parameterized `sql` tagged templates |
 | Search & Matching | Postgres `tsvector` full-text search + SQL Euclidean metric distance | Deterministic, zero external embedding dependency, cached in Postgres |
-| AI Inference | Netlify AI Gateway (`@anthropic-ai/sdk`, `openai`, `@google/genai`) | Required Track 2 primitive; zero API keys, ZDR, parallel 3-model buyer panel |
+| AI Inference | Netlify AI Gateway (`@anthropic-ai/sdk`, `openai`, `@google/genai`) | Required Track 2 primitive; zero API keys, no-storage, parallel 3-model buyer panel |
 | Icons / Charts | `lucide-react` + pure SVG/CSS tabular distribution bars | Lightweight, zero heavy chart bundle bloat, crisp Fintech aesthetic |
 
 ---
@@ -80,14 +80,14 @@ PriceShock is a public, login-free web application hosted on Netlify that enable
 │   │   │   ├── kpi-strip.tsx             # 5 tabular-nums KPI cards
 │   │   │   ├── shock-distribution.tsx    # 4-bucket distribution bar chart + Shockline meter
 │   │   │   ├── account-matrix.tsx        # Sortable account table + grandfather toggles
-│   │   │   └── buyer-panel-drawer.tsx    # Secondary tab: backlash matches + 3-model ZDR panel
+│   │   │   └── buyer-panel-drawer.tsx    # Secondary tab: backlash matches + 3-model Netlify AI Gateway panel
 │   │   └── ui/                           # Button, Card, Modal, Toast, Skeleton
 │   └── lib/
 │       ├── db.ts                         # @netlify/database wrapper, lazy schema/seed init
 │       ├── seed-data.ts                  # 50 synthetic B2B AI SaaS accounts + verified real backlash cases + pre-computed default buyer panel
 │       ├── simulation.ts                 # Deterministic SQL simulation query builder + scenario hash
 │       ├── csv-parser.ts                 # Forgiving CSV/JSON cohort parser & validator
-│       └── ai-gateway.ts                 # 3-model ZDR caller (Anthropic, OpenAI, Gemini) with cache & fallback
+│       └── ai-gateway.ts                 # 3-model Netlify AI Gateway caller (Anthropic, OpenAI, Gemini) with cache & fallback
 ├── .env.example
 ├── memory.md
 ├── netlify.toml
@@ -206,13 +206,13 @@ Lists available cohorts (always includes default `default-synthetic-50` labeled 
 
 ### `POST /api/backlash-match`
 - **Body:** `{ shockRatePct, medianDeltaPct, enterpriseImpactRatio, overageSensitivity, keywords? }`
-- **Behavior:** Queries `backlash_cases` via Postgres `tsvector` (`ts_rank`) full-text search + SQL Euclidean metric distance over normalized cohort shock signatures, cached in `backlash_query_cache`. Returns top 3 verified cases with `sourceUrl`, `similarityPct`, and `matchingMode: "postgres-fts-and-metric-distance"`.
+- **Behavior:** Queries `backlash_cases` via Postgres `tsvector` (`ts_rank`) full-text search + SQL Euclidean metric distance over normalized cohort shock signatures, cached in `backlash_query_cache`. Returns top 3 verified cases with `sourceUrl`, `patternMatchScore`, `metricScore`, `textScore`, and `matchingMode: "postgres-fts-and-metric-distance"`.
 
 ### `POST /api/buyer-panel`
 - **Body:** `{ scenarioHash, pricingSummary, topShockAccounts }`
 - **Behavior:**
   1. Checks `buyer_panel_cache` by `scenarioHash`. On hit (including the pre-computed default scenario!), returns immediately with `cached: true` (zero AI Gateway credits spent).
-  2. On miss, calls **Anthropic Claude** (Enterprise CFO), **OpenAI GPT** (Power-User Champion), and **Google Gemini** (Churn-Risk SMB) in parallel via `Promise.allSettled` through Netlify AI Gateway (ZDR).
+  2. On miss, calls **Anthropic Claude** (Enterprise CFO), **OpenAI GPT** (Power-User Champion), and **Google Gemini** (Churn-Risk SMB) in parallel via `Promise.allSettled` through Netlify AI Gateway (Netlify AI Gateway does not store prompts or outputs).
   3. Any individual model failure returns a clean per-card fallback state without crashing the panel; if all 3 fail (e.g., credit exhaustion), returns a clean deterministic rule-based critique fallback labeled `"mode": "fallback"`.
   4. Caches successful responses in `buyer_panel_cache`.
 

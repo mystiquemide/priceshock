@@ -2,6 +2,7 @@ import OpenAI from "openai"
 import Anthropic from "@anthropic-ai/sdk"
 import { GoogleGenAI } from "@google/genai"
 import { getDatabase } from "@netlify/database"
+import { hashSecret, HttpStatusError } from "./cohort-auth"
 import { ensureDatabaseReady } from "./db"
 import type { BuyerPanelPayload, BuyerPersonaResult } from "./seed-data"
 import type { SimulationResult } from "./simulation"
@@ -10,6 +11,7 @@ export interface BuyerPanelResponse extends BuyerPanelPayload {
   cached: boolean
   scenarioHash: string
   latencyMs: number
+  privacyNote: string
 }
 
 interface ParsedPersonaJson {
@@ -26,29 +28,78 @@ const MODELS = {
   gemini: "gemini-3.1-flash-lite",
 } as const
 
+const LIVE_RATE_LIMIT_MAX_PER_HOUR = 10
+const PRIVACY_NOTE =
+  "Netlify AI Gateway does not store prompts or outputs (https://docs.netlify.com/build/ai-gateway/overview/)."
+
+async function enforceLiveIpRateLimit(clientIp: string): Promise<void> {
+  const { pool } = getDatabase()
+  const ipHash = hashSecret(clientIp || "unknown")
+
+  const res = await pool.query(
+    `INSERT INTO ai_rate_limits (ip_hash, window_start, request_count)
+     VALUES ($1, NOW(), 1)
+     ON CONFLICT (ip_hash) DO UPDATE SET
+       request_count = CASE
+         WHEN ai_rate_limits.window_start < NOW() - INTERVAL '1 hour' THEN 1
+         ELSE ai_rate_limits.request_count + 1
+       END,
+       window_start = CASE
+         WHEN ai_rate_limits.window_start < NOW() - INTERVAL '1 hour' THEN NOW()
+         ELSE ai_rate_limits.window_start
+       END
+     RETURNING request_count`,
+    [ipHash]
+  )
+
+  const count = Number(res.rows[0]?.request_count ?? 1)
+  if (count > LIVE_RATE_LIMIT_MAX_PER_HOUR) {
+    throw new HttpStatusError(
+      429,
+      `Live AI buyer-panel rate limit reached (${LIVE_RATE_LIMIT_MAX_PER_HOUR} uncached runs per hour per IP). Cached scenarios remain unlimited.`
+    )
+  }
+}
+
 export async function getOrRunBuyerPanel(
-  simulation: SimulationResult
+  simulation: SimulationResult,
+  clientIp: string
 ): Promise<BuyerPanelResponse> {
   const t0 = Date.now()
   await ensureDatabaseReady()
   const { pool } = getDatabase()
 
-  // 1. Cache lookup in Netlify Database by scenarioHash
+  // 1. Cache lookup in Netlify Database by scenarioHash (never rate-limited)
   const cachedRes = await pool.query(
-    "SELECT payload_json, is_precomputed FROM buyer_panel_cache WHERE scenario_hash = $1",
+    "SELECT payload_json FROM buyer_panel_cache WHERE scenario_hash = $1",
     [simulation.scenarioHash]
   )
   if (cachedRes.rows.length > 0) {
     const payload = cachedRes.rows[0].payload_json as BuyerPanelPayload
+    const elapsed = Date.now() - t0
     return {
       ...payload,
+      personas: payload.personas.map((p) => ({
+        ...p,
+        cached: true,
+        latencyMs: p.latencyMs ?? 0,
+      })),
       cached: true,
       scenarioHash: simulation.scenarioHash,
-      latencyMs: Date.now() - t0,
+      latencyMs: elapsed,
+      privacyNote: PRIVACY_NOTE,
     }
   }
 
-  // 2. Build concise grounded context from real Postgres simulation numbers
+  // 2. Enforce per-IP rate limit on live (uncached) AI Gateway calls
+  await enforceLiveIpRateLimit(clientIp)
+
+  // 3. Build grounded context with explicit cap facts
+  const capActive = simulation.params.grandfatherCapPct < 100
+  const capFact = capActive
+    ? `ACTIVE: +${simulation.params.grandfatherCapPct}% max bill increase for ${simulation.params.grandfatherMonths} months (window cost: $${simulation.kpis.grandfatherCostMonthly}/mo, $${simulation.kpis.grandfatherTotalWindowCost} total).`
+    : "NONE (uncapped): No grandfathering cap is active. Do NOT claim any cap, rate lock, or transition buffer is active."
+
   const topShock = simulation.accounts.slice(0, 5).map((a) => ({
     account: a.accountName,
     segment: a.segment,
@@ -63,41 +114,40 @@ export async function getOrRunBuyerPanel(
       baseFee: simulation.params.baseFee,
       includedCredits: simulation.params.includedCredits,
       overagePer1k: simulation.params.overagePer1k,
-      grandfatherCapPct:
-        simulation.params.grandfatherCapPct < 100
-          ? `+${simulation.params.grandfatherCapPct}%`
-          : "Uncapped",
-      grandfatherMonths: simulation.params.grandfatherMonths,
+      grandfatherCapActive: capActive,
+      grandfatherCapPct: capActive ? simulation.params.grandfatherCapPct : null,
+      grandfatherMonths: capActive ? simulation.params.grandfatherMonths : null,
     },
     kpis: {
       accountCount: simulation.kpis.accountCount,
       currentMrr: simulation.kpis.currentMrr,
-      projectedMrr: simulation.kpis.projectedMrr,
-      netMrrDeltaPct: simulation.kpis.netMrrDeltaPct,
+      projectedMrrSteadyState: simulation.kpis.projectedMrrSteadyState,
+      projectedMrrDuringWindow: simulation.kpis.projectedMrrDuringWindow,
+      grandfatherCostMonthly: simulation.kpis.grandfatherCostMonthly,
+      grandfatherTotalWindowCost: simulation.kpis.grandfatherTotalWindowCost,
       billShockCount: simulation.kpis.billShockCount,
       grandfatheredCount: simulation.kpis.grandfatheredCount,
-      breakEvenChurnPct: simulation.kpis.breakEvenChurnPct,
     },
     topImpactedAccounts: topShock,
   })
 
-  // 3. Call all 3 providers in parallel via Netlify AI Gateway (ZDR, zero API keys)
+  // 4. Call all 3 providers in parallel via Netlify AI Gateway (no external API keys)
   const [cfoRes, champRes, smbRes] = await Promise.allSettled([
-    callAnthropicPersona(contextBlock, simulation),
-    callOpenAIPersona(contextBlock, simulation),
-    callGeminiPersona(contextBlock, simulation),
+    callAnthropicPersona(contextBlock, capFact, simulation),
+    callOpenAIPersona(contextBlock, capFact, simulation),
+    callGeminiPersona(contextBlock, capFact, simulation),
   ])
 
   const personas: BuyerPersonaResult[] = [
     cfoRes.status === "fulfilled"
       ? cfoRes.value
-      : buildDeterministicFallbackPersona("Enterprise CFO", "Anthropic", MODELS.anthropic, simulation),
+      : buildDeterministicFallbackPersona("Enterprise CFO", "Anthropic", MODELS.anthropic, simulation, 0),
     champRes.status === "fulfilled"
       ? champRes.value
-      : buildDeterministicFallbackPersona("Power-User Champion", "OpenAI", MODELS.openai, simulation),
+      : buildDeterministicFallbackPersona("Power-User Champion", "OpenAI", MODELS.openai, simulation, 0),
     smbRes.status === "fulfilled"
       ? smbRes.value
-      : buildDeterministicFallbackPersona("Churn-Risk SMB", "Google Gemini", MODELS.gemini, simulation),
+      : buildDeterministicFallbackPersona("Churn-Risk SMB", "Google Gemini", MODELS.gemini, simulation, 0),
   ]
 
   const anyLiveSuccess = personas.some((p) => p.status === "ok")
@@ -107,7 +157,7 @@ export async function getOrRunBuyerPanel(
     personas,
   }
 
-  // 4. Cache live results in Postgres so repeat clicks cost zero AI Gateway credits
+  // 5. Cache live results in Postgres for repeat lookups
   if (anyLiveSuccess) {
     await pool.query(
       `INSERT INTO buyer_panel_cache (scenario_hash, payload_json, is_precomputed)
@@ -122,107 +172,136 @@ export async function getOrRunBuyerPanel(
     cached: false,
     scenarioHash: simulation.scenarioHash,
     latencyMs: Date.now() - t0,
+    privacyNote: PRIVACY_NOTE,
   }
 }
 
-function buildPersonaPrompt(personaRole: string, angle: string, contextBlock: string): string {
+function buildPersonaPrompt(
+  personaRole: string,
+  angle: string,
+  capFact: string,
+  contextBlock: string
+): string {
   return [
-    `You are acting as a real SaaS buyer persona: ${personaRole}.`,
+    `You are acting as a SaaS buyer persona: ${personaRole}.`,
     `Perspective: ${angle}`,
-    `Review this exact Postgres pricing migration simulation and react concretely using the real account names and numbers provided.`,
-    `Do not use em dashes. Respond ONLY with valid minified JSON matching this exact schema:`,
-    `{"topObjection":"string (max 220 chars)","pricingLoophole":"string (max 220 chars)","churnRisk":"Low|Medium|High|Critical","migrationEmailSubject":"string (max 90 chars)","migrationEmailBody":"string (concise 3-4 line migration/grandfathering email from the vendor to this persona)"}`,
+    `Grandfathering Cap Fact: ${capFact}`,
+    `Strict rules:`,
+    `- Use ONLY the real account names, numbers, and cap facts provided.`,
+    `- Only mention a grandfathering cap or window if grandfatherCapActive is true.`,
+    `- Keep migrationEmailBody short (2 to 3 crisp sentences max).`,
+    `- Never use em dashes.`,
+    `Respond ONLY with valid minified JSON matching:`,
+    `{"topObjection":"string (max 200 chars)","pricingLoophole":"string (max 200 chars)","churnRisk":"Low|Medium|High|Critical","migrationEmailSubject":"string (max 80 chars)","migrationEmailBody":"string (2-3 sentences max)"}`,
     `Simulation Data: ${contextBlock}`,
   ].join("\n")
 }
 
 async function callAnthropicPersona(
   contextBlock: string,
+  capFact: string,
   sim: SimulationResult
 ): Promise<BuyerPersonaResult> {
+  const t0 = Date.now()
   const client = new Anthropic()
   const prompt = buildPersonaPrompt(
     "Enterprise CFO",
-    "You control annual IT budgets and procurement. You hate uncapped variable bills, surprise overages, and mid-year renewal spikes.",
+    "You control annual IT budgets and procurement. You hate uncapped variable bills and mid-year renewal spikes.",
+    capFact,
     contextBlock
   )
   const msg = await client.messages.create({
     model: MODELS.anthropic,
-    max_tokens: 450,
+    max_tokens: 350,
     messages: [{ role: "user", content: prompt }],
   })
+  const latencyMs = Date.now() - t0
   const raw = msg.content[0] && msg.content[0].type === "text" ? msg.content[0].text : ""
   const parsed = parsePersonaJson(raw)
   if (!parsed) {
-    return buildDeterministicFallbackPersona("Enterprise CFO", "Anthropic", MODELS.anthropic, sim)
+    return buildDeterministicFallbackPersona("Enterprise CFO", "Anthropic", MODELS.anthropic, sim, latencyMs)
   }
   return {
     persona: "Enterprise CFO",
     provider: "Anthropic",
     model: MODELS.anthropic,
     status: "ok",
+    cached: false,
+    latencyMs,
     ...parsed,
   }
 }
 
 async function callOpenAIPersona(
   contextBlock: string,
+  capFact: string,
   sim: SimulationResult
 ): Promise<BuyerPersonaResult> {
+  const t0 = Date.now()
   const client = new OpenAI()
   const prompt = buildPersonaPrompt(
     "Power-User Champion",
-    "You championed this product internally. You care about heavy automation workflows, included credit pools, and not getting punished for high adoption.",
+    "You championed this product internally. You care about heavy automation workflows and not getting penalized for high adoption.",
+    capFact,
     contextBlock
   )
   const res = await client.chat.completions.create({
     model: MODELS.openai,
-    max_tokens: 450,
+    max_tokens: 350,
     response_format: { type: "json_object" },
     messages: [{ role: "user", content: prompt }],
   })
+  const latencyMs = Date.now() - t0
   const raw = res.choices[0]?.message?.content ?? ""
   const parsed = parsePersonaJson(raw)
   if (!parsed) {
-    return buildDeterministicFallbackPersona("Power-User Champion", "OpenAI", MODELS.openai, sim)
+    return buildDeterministicFallbackPersona("Power-User Champion", "OpenAI", MODELS.openai, sim, latencyMs)
   }
   return {
     persona: "Power-User Champion",
     provider: "OpenAI",
     model: MODELS.openai,
     status: "ok",
+    cached: false,
+    latencyMs,
     ...parsed,
   }
 }
 
 async function callGeminiPersona(
   contextBlock: string,
+  capFact: string,
   sim: SimulationResult
 ): Promise<BuyerPersonaResult> {
+  const t0 = Date.now()
   const ai = new GoogleGenAI({})
   const prompt = buildPersonaPrompt(
     "Churn-Risk SMB",
-    "You run a lean 3-5 person startup on a tight card limit. Predictable bills matter more than raw scale; a sudden 50%+ jump triggers instant cancellation.",
+    "You run a lean 3-5 person team on a tight card limit. Predictable bills matter more than raw scale.",
+    capFact,
     contextBlock
   )
   const res = await ai.models.generateContent({
     model: MODELS.gemini,
     contents: prompt,
     config: {
-      maxOutputTokens: 450,
+      maxOutputTokens: 350,
       responseMimeType: "application/json",
     },
   })
+  const latencyMs = Date.now() - t0
   const raw = res.text ?? ""
   const parsed = parsePersonaJson(raw)
   if (!parsed) {
-    return buildDeterministicFallbackPersona("Churn-Risk SMB", "Google Gemini", MODELS.gemini, sim)
+    return buildDeterministicFallbackPersona("Churn-Risk SMB", "Google Gemini", MODELS.gemini, sim, latencyMs)
   }
   return {
     persona: "Churn-Risk SMB",
     provider: "Google Gemini",
     model: MODELS.gemini,
     status: "ok",
+    cached: false,
+    latencyMs,
     ...parsed,
   }
 }
@@ -254,7 +333,7 @@ function parsePersonaJson(raw: string): ParsedPersonaJson | null {
       topObjection,
       pricingLoophole,
       churnRisk,
-      migrationEmailSubject: migrationEmailSubject || "Your upcoming pricing transition plan",
+      migrationEmailSubject: migrationEmailSubject || "Upcoming hybrid pricing update",
       migrationEmailBody,
     }
   } catch {
@@ -270,27 +349,38 @@ function buildDeterministicFallbackPersona(
   persona: string,
   provider: BuyerPersonaResult["provider"],
   model: string,
-  sim: SimulationResult
+  sim: SimulationResult,
+  latencyMs: number
 ): BuyerPersonaResult {
   const top = sim.accounts[0]
   const shockCount = sim.kpis.billShockCount
+  const capActive = sim.params.grandfatherCapPct < 100
   const risk: BuyerPersonaResult["churnRisk"] =
     shockCount >= 8 ? "Critical" : shockCount >= 3 ? "High" : shockCount >= 1 ? "Medium" : "Low"
+
+  const emailSubject = capActive
+    ? `Your +${sim.params.grandfatherCapPct}% transition cap (${sim.params.grandfatherMonths} months)`
+    : "Upcoming hybrid credit pricing & spend-alert options"
+
+  const emailBody = capActive
+    ? `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Your account has a +${sim.params.grandfatherCapPct}% cap for ${sim.params.grandfatherMonths} months so your bill stays predictable while we right-size your pool.`
+    : `Hi Team,\n\nWe are moving to hybrid credit pricing ($${sim.params.baseFee}/mo + $${sim.params.overagePer1k}/1k overage above ${sim.params.includedCredits.toLocaleString()} credits). Reply to configure usage alerts or lock in a committed credit tier before your next billing cycle.`
 
   return {
     persona,
     provider,
     model,
     status: "fallback",
+    cached: false,
+    latencyMs,
     topObjection: top
-      ? `${shockCount} accounts face >35% bill shock, led by ${top.accountName} (+${top.deltaPct}%). Uncapped overages at $${sim.params.overagePer1k}/1k credits create immediate renewal pushback.`
-      : `Transitioning to $${sim.params.baseFee} base + $${sim.params.overagePer1k}/1k credits requires clear spend caps to avoid surprise invoices.`,
-    pricingLoophole:
-      sim.params.grandfatherCapPct < 100
-        ? `A +${sim.params.grandfatherCapPct}% cap softens month-one shock, but accounts need an annual credit commitment path before the ${sim.params.grandfatherMonths}-month window ends.`
-        : "No grandfathering cap is active; heavy users will throttle usage or evaluate flat-rate competitors.",
+      ? `${shockCount} accounts face >35% bill shock, led by ${top.accountName} (+${top.deltaPct}%). ${capActive ? `Even with a +${sim.params.grandfatherCapPct}% cap, renewal step-ups need advance notice.` : `No grandfathering cap is active on $${sim.params.overagePer1k}/1k overages.`}`
+      : `Transitioning to $${sim.params.baseFee} base + $${sim.params.overagePer1k}/1k credits needs clear usage alerts.`,
+    pricingLoophole: capActive
+      ? `After the ${sim.params.grandfatherMonths}-month cap expires, accounts hit steady-state overages unless moved onto committed credit pools.`
+      : "No grandfathering cap is active; heavy users will throttle usage or evaluate flat-rate competitors.",
     churnRisk: risk,
-    migrationEmailSubject: `Predictable transition plan for your account (${sim.params.grandfatherMonths}-month buffer)`,
-    migrationEmailBody: `Hi Team,\n\nWe are introducing hybrid credit pricing ($${sim.params.baseFee}/mo with ${sim.params.includedCredits.toLocaleString()} included credits). To keep your budget predictable, we are offering a ${sim.params.grandfatherMonths}-month transition cap and optional hard spend alerts.\n\nReply to lock in your transition terms.\n\nBest,\nCustomer Operations`,
+    migrationEmailSubject: emailSubject,
+    migrationEmailBody: emailBody,
   }
 }

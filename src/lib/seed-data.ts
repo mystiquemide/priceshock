@@ -175,6 +175,8 @@ export interface BuyerPersonaResult {
   provider: "Anthropic" | "OpenAI" | "Google Gemini"
   model: string
   status: "ok" | "fallback"
+  cached: boolean
+  latencyMs: number
   topObjection: string
   pricingLoophole: string
   churnRisk: "Low" | "Medium" | "High" | "Critical"
@@ -188,53 +190,59 @@ export interface BuyerPanelPayload {
   personas: BuyerPersonaResult[]
 }
 
-// Pre-computed buyer panel for the default balanced hybrid scenario so judges get instant,
-// zero-credit, zero-error responses on first load while custom slider changes call live Netlify AI Gateway.
+// Pre-computed buyer panel for the default UNCAPPED balanced hybrid scenario
+// ($99 base, 25k included credits, $3.50/1k overage, no grandfathering cap active).
 export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
   mode: "precomputed-cache",
-  generatedAt: "2026-12-14T06:30:00.000Z",
+  generatedAt: "2026-12-14T07:45:00.000Z",
   personas: [
     {
       persona: "Enterprise CFO",
       provider: "Anthropic",
       model: "claude-haiku-4-5",
       status: "ok",
+      cached: true,
+      latencyMs: 0,
       topObjection:
-        "Our annual IT budget was locked on flat seat pricing. Jumping Orion Cloud Core or Apex AI Holdings by over 60% mid-year with uncapped overages is an automatic procurement red flag.",
+        "Apex AI Holdings jumps +101.57% ($1,499 to $3,021.50) with no grandfathering cap active. Uncapped usage overages break annual IT budget approvals.",
       pricingLoophole:
-        "Without a committed-use credit pool or hard spend cap, finance will force engineering to throttle API jobs or trigger an RFP before renewal.",
+        "Without a committed-use credit tier or spend ceiling, procurement will freeze expansion and open a renewal RFP.",
       churnRisk: "Critical",
-      migrationEmailSubject: "Your predictable 6-month transition cap on PriceShock Hybrid",
+      migrationEmailSubject: "Upcoming hybrid pricing & enterprise credit pool options",
       migrationEmailBody:
-        "Hi Finance Team,\n\nWe are aligning plans with actual compute usage so growing teams only pay for what they run. Because your team is a high-volume partner, we are automatically applying a 6-month grandfathering cap so your monthly invoice will not increase by more than 20% while we right-size an annual committed credit pool together.\n\nReply to lock in your annual credit rate or enable a hard monthly spend cap.\n\nBest,\nCustomer Operations",
+        "Hi Finance Team,\n\nWe are moving to hybrid credit pricing ($99/mo + $3.50/1k overage above 25k credits). Because your usage is above the standard pool, let us lock in a custom annual credit commitment and optional spend cap before your next cycle.",
     },
     {
       persona: "Power-User Champion",
       provider: "OpenAI",
       model: "gpt-4o-mini",
       status: "ok",
+      cached: true,
+      latencyMs: 0,
       topObjection:
-        "I championed this tool to my VP because it was flat-rate. Now our heaviest automation workflows (PulseGrid Labs, MetricForge) get penalized with $3.50/1k overages.",
+        "High-adoption teams like MetricForge (+71.37%) and PulseGrid Labs face steep uncapped overages at $3.50/1k credits with no transition cap.",
       pricingLoophole:
-        "Teams will batch jobs into shared service accounts or move high-frequency runs off-platform unless included credits scale per tier and rollover monthly.",
+        "Power teams will throttle automations or move batch workloads off-platform unless included credit pools scale by tier.",
       churnRisk: "High",
-      migrationEmailSubject: "Keeping your power workflows fast under our new credit tiers",
+      migrationEmailSubject: "Reviewing your top credit drivers before hybrid pricing",
       migrationEmailBody:
-        "Hey Team,\n\nYou are in our top 10% of active builders, and we do not want usage pricing to slow your automations down. We have credited your workspace with a 6-month transition buffer and real-time usage alerts at 75% and 90% of your pool so there are zero surprise invoices.\n\nLet us walk through your top credit drivers in a 15-minute review this week.\n\nBest,\nProduct Team",
+        "Hey Team,\n\nYour automations run well above our 25k included credit pool under the new hybrid plan. Let us review your heaviest workflows this week and configure usage alerts at 75% and 90% so there are no surprise overages.",
     },
     {
       persona: "Churn-Risk SMB",
       provider: "Google Gemini",
       model: "gemini-3.1-flash-lite",
       status: "ok",
+      cached: true,
+      latencyMs: 0,
       topObjection:
-        "We are a 3-person team (Driftwood AI / Redwood Tally) paying $149/mo. Seeing our bill double overnight because one busy week burned through 25k credits makes us cancel immediately.",
+        "Small teams like Driftwood AI (+93.29%, $149 to $288) get hit with nearly 2x bills overnight because no cap is active on overages.",
       pricingLoophole:
-        "Small teams hate variable bills more than slightly higher predictable tiers. Without an optional hard-cap toggle at checkout, SMB churn will spike in month one.",
+        "SMBs prefer a predictable fixed ceiling over variable overages; without a self-serve hard spend cap, month-one cancellations spike.",
       churnRisk: "High",
-      migrationEmailSubject: "Zero surprise bills: your SMB rate lock + spend cap",
+      migrationEmailSubject: "Keeping your monthly bill predictable on hybrid plans",
       migrationEmailBody:
-        "Hi there,\n\nWe are introducing flexible credit plans, and we want to make sure your monthly bill stays completely predictable. Your account is eligible for a 6-month legacy rate lock plus one-click hard spend caps so you will never be charged an unexpected overage.\n\nClick here to keep your current monthly ceiling active.\n\nBest,\nFounder",
+        "Hi there,\n\nWe are introducing hybrid credit pricing ($99/mo including 25k credits). You can set a hard monthly spend alert in settings or reach out to discuss a fixed-tier option before the change takes effect.",
     },
   ],
 }

@@ -1,26 +1,27 @@
 import { NextResponse } from "next/server"
-import { getDatabase, MissingDatabaseConnectionError } from "@netlify/database"
+import { getDatabase } from "@netlify/database"
+import { isDatabaseError, purgeExpiredCohorts } from "@/lib/cohort-auth"
 import { ensureDatabaseReady } from "@/lib/db"
 
 export const dynamic = "force-dynamic"
 
 export async function GET() {
-  const aiGatewayStatus = {
-    openaiBaseUrlSet: Boolean(process.env.OPENAI_BASE_URL),
-    anthropicBaseUrlSet: Boolean(process.env.ANTHROPIC_BASE_URL),
-    geminiBaseUrlSet: Boolean(
-      process.env.GOOGLE_GEMINI_BASE_URL || process.env.GEMINI_API_KEY
-    ),
+  const aiGatewayConfigured = {
+    openai: Boolean(process.env.OPENAI_BASE_URL),
+    anthropic: Boolean(process.env.ANTHROPIC_BASE_URL),
+    gemini: Boolean(process.env.GOOGLE_GEMINI_BASE_URL || process.env.GEMINI_API_KEY),
   }
 
   try {
     await ensureDatabaseReady()
+    await purgeExpiredCohorts()
     const { pool, driver } = getDatabase()
 
     const countsRes = await pool.query(`
       SELECT
-        (SELECT COUNT(*)::int FROM cohorts) AS cohorts,
-        (SELECT COUNT(*)::int FROM accounts) AS accounts,
+        (SELECT COUNT(*)::int FROM cohorts WHERE is_synthetic = TRUE) AS public_cohorts,
+        (SELECT COUNT(*)::int FROM cohorts) AS total_cohorts,
+        (SELECT COUNT(*)::int FROM accounts a JOIN cohorts c ON c.id = a.cohort_id WHERE c.is_synthetic = TRUE) AS public_accounts,
         (SELECT COUNT(*)::int FROM backlash_cases) AS backlash_cases,
         (SELECT COUNT(*)::int FROM buyer_panel_cache) AS buyer_panel_cache,
         (SELECT COUNT(*)::int FROM scenarios) AS scenarios,
@@ -35,26 +36,26 @@ export async function GET() {
       driver,
       matchingMode: "postgres-fts-and-metric-distance",
       counts: {
-        cohorts: row.cohorts,
-        accounts: row.accounts,
+        cohorts: row.public_cohorts,
+        totalCohorts: row.total_cohorts,
+        accounts: row.public_accounts,
         backlashCases: row.backlash_cases,
         buyerPanelCache: row.buyer_panel_cache,
         scenarios: row.scenarios,
       },
       serverTime: row.server_time,
-      aiGatewayStatus,
+      aiGatewayConfigured,
     })
   } catch (err) {
-    const isMissing = err instanceof MissingDatabaseConnectionError
     return NextResponse.json(
       {
         ok: false,
         service: "priceshock",
-        db: isMissing ? "missing_connection_url" : "error",
+        db: isDatabaseError(err) ? "unavailable" : "error",
         error: err instanceof Error ? err.message : String(err),
-        aiGatewayStatus,
+        aiGatewayConfigured,
       },
-      { status: isMissing ? 503 : 500 }
+      { status: 503 }
     )
   }
 }

@@ -24,15 +24,20 @@ export async function ensureDatabaseReady(): Promise<void> {
 async function runDatabaseInit(): Promise<void> {
   const { pool } = getDatabase()
 
-  // 1. Create core Postgres tables idempotently
+  // 1. Ensure core Postgres tables exist
   await pool.query(`
     CREATE TABLE IF NOT EXISTS cohorts (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       is_synthetic BOOLEAN NOT NULL DEFAULT FALSE,
       account_count INTEGER NOT NULL DEFAULT 0,
+      owner_token_hash TEXT,
+      expires_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    ALTER TABLE cohorts ADD COLUMN IF NOT EXISTS owner_token_hash TEXT;
+    ALTER TABLE cohorts ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 
     CREATE TABLE IF NOT EXISTS accounts (
       id SERIAL PRIMARY KEY,
@@ -43,7 +48,8 @@ async function runDatabaseInit(): Promise<void> {
       monthly_credits INTEGER NOT NULL,
       current_mrr NUMERIC(12,2) NOT NULL,
       compute_cost NUMERIC(12,2) NOT NULL,
-      usage_trend_pct NUMERIC(6,2) NOT NULL DEFAULT 0
+      usage_trend_pct NUMERIC(6,2) NOT NULL DEFAULT 0,
+      CONSTRAINT uq_accounts_cohort_name UNIQUE (cohort_id, account_name)
     );
 
     CREATE INDEX IF NOT EXISTS idx_accounts_cohort ON accounts(cohort_id);
@@ -94,42 +100,53 @@ async function runDatabaseInit(): Promise<void> {
       payload_json JSONB NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS ai_rate_limits (
+      ip_hash TEXT PRIMARY KEY,
+      window_start TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      request_count INTEGER NOT NULL DEFAULT 0
+    );
   `)
 
-  // Drop unused embedding column if present from earlier prototype
-  await pool.query("ALTER TABLE backlash_cases DROP COLUMN IF EXISTS embedding")
-  await pool.query("DELETE FROM backlash_cases WHERE id = 'figma-dev-mode-2024'")
-
-  // 2. Seed default 50-account synthetic cohort if missing
-  const cohortCheck = await pool.query(
-    "SELECT id FROM cohorts WHERE id = $1",
-    [DEFAULT_COHORT_ID]
-  )
-  if (cohortCheck.rows.length === 0) {
-    await pool.query(
+  // 2. Race-free transactional seed for default 50-account synthetic cohort:
+  // accounts are inserted ONLY if the cohort INSERT actually returned a row.
+  const client = await pool.connect()
+  try {
+    await client.query("BEGIN")
+    const inserted = await client.query(
       `INSERT INTO cohorts (id, name, is_synthetic, account_count)
        VALUES ($1, $2, TRUE, $3)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO NOTHING
+       RETURNING id`,
       [DEFAULT_COHORT_ID, DEFAULT_COHORT_NAME, SYNTHETIC_50_ACCOUNTS.length]
     )
 
-    for (const acc of SYNTHETIC_50_ACCOUNTS) {
-      await pool.query(
-        `INSERT INTO accounts
-          (cohort_id, account_name, segment, seats, monthly_credits, current_mrr, compute_cost, usage_trend_pct)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [
-          DEFAULT_COHORT_ID,
-          acc.account_name,
-          acc.segment,
-          acc.seats,
-          acc.monthly_credits,
-          acc.current_mrr,
-          acc.compute_cost,
-          acc.usage_trend_pct,
-        ]
-      )
+    if (inserted.rows.length > 0) {
+      for (const acc of SYNTHETIC_50_ACCOUNTS) {
+        await client.query(
+          `INSERT INTO accounts
+            (cohort_id, account_name, segment, seats, monthly_credits, current_mrr, compute_cost, usage_trend_pct)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+           ON CONFLICT (cohort_id, account_name) DO NOTHING`,
+          [
+            DEFAULT_COHORT_ID,
+            acc.account_name,
+            acc.segment,
+            acc.seats,
+            acc.monthly_credits,
+            acc.current_mrr,
+            acc.compute_cost,
+            acc.usage_trend_pct,
+          ]
+        )
+      }
     }
+    await client.query("COMMIT")
+  } catch (err) {
+    await client.query("ROLLBACK")
+    throw err
+  } finally {
+    client.release()
   }
 
   // 3. Upsert the 6 verified real pricing backlash cases
@@ -159,12 +176,15 @@ async function runDatabaseInit(): Promise<void> {
     )
   }
 
-  // 4. Seed pre-computed buyer-panel cache for the default scenario hash
+  // 4. Upsert pre-computed buyer-panel cache for the default uncapped scenario hash
   const defaultHash = computeScenarioHash(DEFAULT_SIMULATION_PARAMS)
   await pool.query(
     `INSERT INTO buyer_panel_cache (scenario_hash, payload_json, is_precomputed)
      VALUES ($1, $2::jsonb, TRUE)
-     ON CONFLICT (scenario_hash) DO NOTHING`,
+     ON CONFLICT (scenario_hash) DO UPDATE SET
+       payload_json = EXCLUDED.payload_json,
+       is_precomputed = TRUE
+     WHERE buyer_panel_cache.is_precomputed = TRUE`,
     [defaultHash, JSON.stringify(PRECOMPUTED_DEFAULT_BUYER_PANEL)]
   )
 }

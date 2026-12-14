@@ -1,4 +1,5 @@
 import { getDatabase } from "@netlify/database"
+import { assertCohortAccess } from "./cohort-auth"
 import { ensureDatabaseReady } from "./db"
 import { computeScenarioHash, type SimulationParams } from "./simulation-hash"
 
@@ -26,19 +27,27 @@ export interface SimulatedAccount {
 export interface SimulationKpis {
   accountCount: number
   currentMrr: number
-  projectedMrr: number
-  netMrrDelta: number
-  netMrrDeltaPct: number
+  // Steady-state MRR after the grandfathering window expires (uncapped new bills)
+  projectedMrrSteadyState: number
+  netMrrDeltaSteadyState: number
+  netMrrDeltaSteadyStatePct: number
+  // During-window MRR while grandfathering cap/locks are active
+  projectedMrrDuringWindow: number
+  netMrrDeltaDuringWindow: number
+  netMrrDeltaDuringWindowPct: number
+  // Cost of active grandfathering cap/locks
+  grandfatherCostMonthly: number
+  grandfatherTotalWindowCost: number
   totalComputeCost: number
   currentGrossMarginPct: number
-  projectedGrossMarginPct: number
-  breakEvenChurnPct: number
+  projectedGrossMarginSteadyStatePct: number
+  projectedGrossMarginDuringWindowPct: number
+  breakEvenChurnSteadyStatePct: number
+  breakEvenChurnDuringWindowPct: number
   billShockCount: number
   watchCount: number
   safeCount: number
   grandfatheredCount: number
-  grandfatherCostMonthly: number
-  grandfatherTotalWindowCost: number
   medianDeltaPct: number
 }
 
@@ -65,24 +74,21 @@ export interface SimulationResult {
   accounts: SimulatedAccount[]
 }
 
-export async function runSimulation(params: SimulationParams): Promise<SimulationResult> {
+export async function runSimulation(
+  params: SimulationParams,
+  ownerToken: string | null = null
+): Promise<SimulationResult> {
   const started = Date.now()
   await ensureDatabaseReady()
-  const { pool } = getDatabase()
 
-  const cohortRes = await pool.query(
-    `SELECT id, name, is_synthetic, account_count FROM cohorts WHERE id = $1`,
-    [params.cohortId]
-  )
-  if (cohortRes.rows.length === 0) {
-    throw new Error(`Cohort not found: ${params.cohortId}`)
-  }
-  const cohortRow = cohortRes.rows[0]
+  // Enforce privacy & 24h TTL on uploaded cohorts
+  const cohortRecord = await assertCohortAccess(params.cohortId, ownerToken)
+  const { pool } = getDatabase()
 
   const gfIds = [...new Set(params.grandfatheredAccountIds.map(Number).filter(Number.isFinite))]
 
-  // Deterministic Postgres SQL calculation of per-account raw bill, grandfathering cap,
-  // final new bill, dollar/percent deltas, gross margin, and risk tier.
+  // Deterministic Postgres SQL calculation of per-account steady-state bill (raw_new_bill),
+  // grandfathering cap/locks (new_bill), deltas, margin, and risk tier.
   const accountsRes = await pool.query(
     `
     WITH calc AS (
@@ -181,31 +187,49 @@ export async function runSimulation(params: SimulationParams): Promise<Simulatio
 
   const accountCount = accounts.length
   const currentMrr = round2(accounts.reduce((s, a) => s + a.currentMrr, 0))
-  const projectedMrr = round2(accounts.reduce((s, a) => s + a.newBill, 0))
-  const netMrrDelta = round2(projectedMrr - currentMrr)
-  const netMrrDeltaPct = currentMrr > 0 ? round2((netMrrDelta / currentMrr) * 100) : 0
-  const totalComputeCost = round2(accounts.reduce((s, a) => s + a.computeCost, 0))
-  const currentGrossMarginPct =
-    currentMrr > 0 ? round2(((currentMrr - totalComputeCost) / currentMrr) * 100) : 0
-  const projectedGrossMarginPct =
-    projectedMrr > 0 ? round2(((projectedMrr - totalComputeCost) / projectedMrr) * 100) : 0
+  const projectedMrrSteadyState = round2(accounts.reduce((s, a) => s + a.rawNewBill, 0))
+  const projectedMrrDuringWindow = round2(accounts.reduce((s, a) => s + a.newBill, 0))
 
-  // Break-even churn: max % of revenue that can walk away before net MRR drops below currentMrr
-  const breakEvenChurnPct =
-    projectedMrr > currentMrr && projectedMrr > 0
-      ? round2((1 - currentMrr / projectedMrr) * 100)
-      : 0
+  const netMrrDeltaSteadyState = round2(projectedMrrSteadyState - currentMrr)
+  const netMrrDeltaSteadyStatePct =
+    currentMrr > 0 ? round2((netMrrDeltaSteadyState / currentMrr) * 100) : 0
 
-  const billShockCount = accounts.filter((a) => a.riskTier === "Bill Shock").length
-  const watchCount = accounts.filter((a) => a.riskTier === "Watch").length
-  const safeCount = accounts.filter((a) => a.riskTier === "Safe").length
-  const grandfatheredCount = accounts.filter((a) => a.riskTier === "Grandfathered").length
+  const netMrrDeltaDuringWindow = round2(projectedMrrDuringWindow - currentMrr)
+  const netMrrDeltaDuringWindowPct =
+    currentMrr > 0 ? round2((netMrrDeltaDuringWindow / currentMrr) * 100) : 0
+
   const grandfatherCostMonthly = round2(
     accounts.reduce((s, a) => s + a.grandfatherDiscount, 0)
   )
   const grandfatherTotalWindowCost = round2(
     grandfatherCostMonthly * params.grandfatherMonths
   )
+
+  const totalComputeCost = round2(accounts.reduce((s, a) => s + a.computeCost, 0))
+  const currentGrossMarginPct =
+    currentMrr > 0 ? round2(((currentMrr - totalComputeCost) / currentMrr) * 100) : 0
+  const projectedGrossMarginSteadyStatePct =
+    projectedMrrSteadyState > 0
+      ? round2(((projectedMrrSteadyState - totalComputeCost) / projectedMrrSteadyState) * 100)
+      : 0
+  const projectedGrossMarginDuringWindowPct =
+    projectedMrrDuringWindow > 0
+      ? round2(((projectedMrrDuringWindow - totalComputeCost) / projectedMrrDuringWindow) * 100)
+      : 0
+
+  const breakEvenChurnSteadyStatePct =
+    projectedMrrSteadyState > currentMrr && projectedMrrSteadyState > 0
+      ? round2((1 - currentMrr / projectedMrrSteadyState) * 100)
+      : 0
+  const breakEvenChurnDuringWindowPct =
+    projectedMrrDuringWindow > currentMrr && projectedMrrDuringWindow > 0
+      ? round2((1 - currentMrr / projectedMrrDuringWindow) * 100)
+      : 0
+
+  const billShockCount = accounts.filter((a) => a.riskTier === "Bill Shock").length
+  const watchCount = accounts.filter((a) => a.riskTier === "Watch").length
+  const safeCount = accounts.filter((a) => a.riskTier === "Safe").length
+  const grandfatheredCount = accounts.filter((a) => a.riskTier === "Grandfathered").length
 
   const sortedDeltas = [...accounts].map((a) => a.deltaPct).sort((a, b) => a - b)
   const medianDeltaPct =
@@ -231,7 +255,6 @@ export async function runSimulation(params: SimulationParams): Promise<Simulatio
     { key: "shock", label: "> +35% (Bill Shock)", count: shockBucketCount, pct: pctOf(shockBucketCount) },
   ]
 
-  // Normalized 4D shock signature for Postgres metric-distance backlash matching
   const shockRateRatio = clamp01(accountCount > 0 ? billShockCount / accountCount : 0)
   const medianDeltaRatio = clamp01(Math.max(0, medianDeltaPct) / 100)
   const enterpriseAccounts = accounts.filter((a) => a.segment === "Enterprise")
@@ -254,9 +277,9 @@ export async function runSimulation(params: SimulationParams): Promise<Simulatio
     scenarioHash: computeScenarioHash(params),
     latencyMs: Date.now() - started,
     cohort: {
-      id: String(cohortRow.id),
-      name: String(cohortRow.name),
-      isSynthetic: Boolean(cohortRow.is_synthetic),
+      id: cohortRecord.id,
+      name: cohortRecord.name,
+      isSynthetic: cohortRecord.isSynthetic,
       accountCount,
     },
     params: {
@@ -266,19 +289,24 @@ export async function runSimulation(params: SimulationParams): Promise<Simulatio
     kpis: {
       accountCount,
       currentMrr,
-      projectedMrr,
-      netMrrDelta,
-      netMrrDeltaPct,
+      projectedMrrSteadyState,
+      netMrrDeltaSteadyState,
+      netMrrDeltaSteadyStatePct,
+      projectedMrrDuringWindow,
+      netMrrDeltaDuringWindow,
+      netMrrDeltaDuringWindowPct,
+      grandfatherCostMonthly,
+      grandfatherTotalWindowCost,
       totalComputeCost,
       currentGrossMarginPct,
-      projectedGrossMarginPct,
-      breakEvenChurnPct,
+      projectedGrossMarginSteadyStatePct,
+      projectedGrossMarginDuringWindowPct,
+      breakEvenChurnSteadyStatePct,
+      breakEvenChurnDuringWindowPct,
       billShockCount,
       watchCount,
       safeCount,
       grandfatheredCount,
-      grandfatherCostMonthly,
-      grandfatherTotalWindowCost,
       medianDeltaPct,
     },
     distribution,

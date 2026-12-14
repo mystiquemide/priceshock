@@ -4,7 +4,7 @@
 **Event:** Netlify Unwrapped Hackathon (Track 2: Work Tools)
 **Deadline:** Tue Dec 15, 2026, 07:59 UTC
 **Owner:** MystiqueMide (Solo Build)
-**Primitives:** Netlify Database (Neon-backed serverless Postgres with SQL analytics and full-text search) and Netlify AI Gateway (Zero Data Retention multi-provider routing: Claude, GPT, Gemini)
+**Primitives:** Netlify Database (Neon-backed serverless Postgres with SQL analytics and full-text search) and Netlify AI Gateway (multi-provider routing: Claude, GPT, Gemini; Netlify AI Gateway does not store prompts or outputs: https://docs.netlify.com/build/ai-gateway/overview/)
 
 ---
 
@@ -15,7 +15,7 @@ PriceShock is a pre-launch SaaS pricing migration and bill-shock simulator built
 
 At its core, PriceShock runs deterministic account-level SQL simulations inside **Netlify Database (Postgres)** over an uploaded customer usage cohort (or a pre-loaded 50-account B2B AI SaaS sample cohort). Dragging pricing sliders (base platform fee, included credits, overage rate, grandfathering cap, grandfathering window) recalculates every account's old bill, new bill, percentage delta, gross margin, break-even churn, and bill-shock risk tier live.
 
-As a secondary, on-demand layer, PriceShock uses **Netlify Database (Postgres full-text search + SQL metric distance)** to match the proposed migration against real historical SaaS pricing backlash patterns and **Netlify AI Gateway (ZDR)** to run a 3-model adversarial buyer panel (Claude as Enterprise CFO, GPT as Power-User Champion, Gemini as Churn-Risk SMB) against the top bill-shock accounts, outputting concrete pricing loopholes and ready-to-send grandfathering emails.
+As a secondary, on-demand layer, PriceShock uses **Netlify Database (Postgres full-text search + SQL metric distance)** to match the proposed migration against real historical SaaS pricing backlash patterns and **Netlify AI Gateway** (which does not store prompts or outputs) to run a 3-model adversarial buyer panel (Claude as Enterprise CFO, GPT as Power-User Champion, Gemini as Churn-Risk SMB) against the top bill-shock accounts, outputting concrete pricing loopholes and short grandfathering/migration emails.
 
 ### Why It Matters Now
 Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid or credit-based pricing because variable LLM and compute costs compress flat-rate margins. Billing platforms (Orb, Metronome, Stripe) only meter after you commit, while spreadsheets break on tiered credits, rollover rules, and grandfathering thresholds. PriceShock eliminates blind pricing launches in 60 seconds without ripping out your billing stack.
@@ -26,7 +26,7 @@ Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid
 
 1. **Founder / Head of Product (Primary):** Needs to design a seat-to-hybrid pricing transition, see exact net MRR and gross margin deltas, isolate >35% bill-shock accounts, and test grandfathering rules before presenting to the board or customers.
 2. **RevOps / Finance Lead (Secondary):** Needs to upload an account CSV (seats, monthly usage/credits, current MRR, segment), export or share a persisted scenario link (`/s/[id]`), and quantify grandfathering cost per month.
-3. **Hackathon Judge / Evaluator (Demo Persona):** Lands on `/` with zero login wall, enters `/workspace` in one click, drags sliders over a pre-loaded 50-account B2B AI SaaS cohort, toggles grandfathering, saves a shareable Postgres scenario, and optionally triggers the 3-model ZDR buyer panel.
+3. **Hackathon Judge / Evaluator (Demo Persona):** Lands on `/` with zero login wall, enters `/workspace` in one click, drags sliders over a pre-loaded 50-account B2B AI SaaS cohort, toggles grandfathering, saves a shareable Postgres scenario, and optionally triggers the 3-model buyer panel.
 
 ---
 
@@ -51,9 +51,9 @@ Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid
 5. **Historical Pricing Backlash Matcher (Postgres Full-Text Search + Metric Distance):**
    - Seeded corpus of 6 real, documented SaaS pricing backlash cases (Unity, Heroku, Docker, Reddit, Broadcom/VMware, Adobe) with verified public source URLs stored in Postgres with generated `tsvector` search columns and normalized shock signatures.
    - Matches the active scenario's shock profile via Postgres `ts_rank` full-text search plus SQL Euclidean metric distance to surface closest historical failure modes and mitigation lessons.
-6. **3-Model ZDR Buyer Revolt Panel & Migration Playbook (Netlify AI Gateway):**
-   - On-demand trigger ("Stress-Test With Buyers") calling **Anthropic Claude** (*Enterprise CFO*), **OpenAI GPT** (*Power-User Champion*), and **Google Gemini** (*Churn-Risk SMB*) in parallel through Netlify AI Gateway (ZDR, zero user API keys).
-   - Feeds each persona their exact top-shock account numbers from Postgres and returns: concrete objection, pricing loophole/churn trigger, and a copy-ready grandfathering/migration email per cohort.
+6. **3-Model Buyer Revolt Panel & Migration Playbook (Netlify AI Gateway):**
+   - On-demand trigger ("Stress-Test With Buyers") calling **Anthropic Claude** (*Enterprise CFO*), **OpenAI GPT** (*Power-User Champion*), and **Google Gemini** (*Churn-Risk SMB*) in parallel through Netlify AI Gateway (zero user API keys; Netlify AI Gateway does not store prompts or outputs).
+   - Feeds each persona their exact top-shock account numbers and real grandfathering cap facts from Postgres, cached in Postgres by SHA-256 `scenarioHash` with a per-IP rate limit on live calls.
 
 ---
 
@@ -65,7 +65,7 @@ Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid
 - **US-4:** As a Head of Product, I want to toggle grandfathering on individual high-value accounts (or apply a global cap) so I can see the exact monthly revenue cost of protecting key customers from >35% bill shock.
 - **US-5:** As a founder, I want to save a scenario snapshot to Postgres and copy a shareable URL (`/s/[id]`) so my co-founder or board can inspect the exact model.
 - **US-6:** As a founder, I want to see which historical SaaS pricing backlashes (matched via Postgres full-text search and metric distance) resemble my current shock distribution so I avoid repeating famous pricing mistakes.
-- **US-7:** As a Head of Product, I want to click "Stress-Test With Buyers" to get parallel ZDR critiques from Claude (Enterprise CFO), GPT (Power-User Champion), and Gemini (Churn-Risk SMB) plus copy-ready grandfathering emails grounded in my actual Postgres numbers.
+- **US-7:** As a Head of Product, I want to click "Stress-Test With Buyers" to get parallel critiques from Claude (Enterprise CFO), GPT (Power-User Champion), and Gemini (Churn-Risk SMB) plus short migration emails grounded in my actual Postgres numbers and cap settings.
 
 ---
 
@@ -81,18 +81,15 @@ Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid
 
 ---
 
-## 6. RICE Backlog
+## 6. Prioritized Feature Order
 
-| Rank | Feature | Reach | Impact | Confidence | Effort (hrs) | RICE Score | Tier |
-|---|---|---|---|---|---|---|---|
-| 1 | Netlify Database schema + 50-account seed + SQL simulation engine | 10 | 3 | 100% | 3.0 | 10.0 | Core |
-| 2 | Interactive Slider Workspace (`/workspace`) + KPI strip + Account Matrix | 10 | 3 | 100% | 4.0 | 7.5 | Core |
-| 3 | Grandfathering cap + per-account toggle + presets | 9 | 3 | 95% | 2.0 | 12.8 | Core |
-| 4 | Scenario Save & Shareable URL (`/s/[id]`) | 8 | 2 | 100% | 1.5 | 10.7 | Core |
-| 5 | CSV/JSON Cohort Uploader with validation | 8 | 2 | 90% | 2.0 | 7.2 | Core |
-| 6 | 3-Model ZDR Buyer Revolt Panel & Migration Emails (Netlify AI Gateway) | 9 | 3 | 85% | 3.0 | 7.7 | Secondary |
-| 7 | Historical Pricing Backlash Matcher (Postgres FTS + Metric Distance) | 8 | 2 | 85% | 2.0 | 6.8 | Secondary |
-| 8 | Fintech Landing Page (`/`) + Live Mini Preview + Primitive Strip | 10 | 2 | 95% | 2.0 | 9.5 | Core |
+1. Netlify Database schema, race-free 50-account synthetic seed, and deterministic SQL simulation engine (steady-state vs. window MRR and grandfathering cost)
+2. Upload privacy (`ownerToken` + 24h TTL) and CSV/JSON validation
+3. Saved scenario snapshots (`ps_<24hex>`) with replay verification
+4. Interactive Slider Workspace (`/workspace`) + KPI strip + Account Matrix
+5. Shareable Scenario View (`/s/[id]`) + Landing Page (`/`)
+6. Postgres full-text + metric-distance historical backlash pattern matcher
+7. Cached 3-model Netlify AI Gateway buyer panel with per-IP rate limit and fallback
 
 ---
 
@@ -101,7 +98,7 @@ Many AI and B2B SaaS teams are moving from flat per-seat subscriptions to hybrid
 - **Simulation Latency:** `POST /api/simulate` Postgres round-trip < 300ms for 50-500 accounts.
 - **Time-to-First-Shock:** Judge lands on `/` and sees live slider-driven bill-shock changes in < 10 seconds.
 - **Math Accuracy:** 100% deterministic agreement between Postgres SQL outputs and unit-test fixtures (0.00% LLM arithmetic error).
-- **Primitive Utilization:** 100% of core persistence, SQL bill-shock simulation, backlash matching, and caching powered by `@netlify/database` (serverless Postgres), and 100% of live buyer-panel inference routed through **Netlify AI Gateway** across 3 providers (Anthropic, OpenAI, Gemini) with ZDR.
+- **Primitive Utilization:** 100% of core persistence, SQL bill-shock simulation, backlash pattern matching, and caching powered by `@netlify/database` (serverless Postgres), and 100% of live buyer-panel inference routed through **Netlify AI Gateway** across 3 providers (Anthropic, OpenAI, Gemini; Netlify AI Gateway does not store prompts or outputs).
 - **End-to-End Reliability:** Zero console errors, zero 500s across all endpoints, clean `next build` and live Netlify production deploy.
 
 ---

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { extractOwnerToken, HttpStatusError, isDatabaseError } from "@/lib/cohort-auth"
 import { DEFAULT_SIMULATION_PARAMS } from "@/lib/seed-data"
 import { runSimulation } from "@/lib/simulation"
 
@@ -7,6 +8,7 @@ export const dynamic = "force-dynamic"
 export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
+    const ownerToken = extractOwnerToken(req, body)
 
     const cohortId =
       typeof body.cohortId === "string" && body.cohortId.trim()
@@ -45,21 +47,29 @@ export async function POST(req: Request) {
           .filter((n) => Number.isInteger(n) && n > 0)
       : []
 
-    const result = await runSimulation({
-      cohortId,
-      baseFee,
-      includedCredits,
-      overagePer1k,
-      grandfatherCapPct,
-      grandfatherMonths,
-      grandfatheredAccountIds,
-    })
+    const result = await runSimulation(
+      {
+        cohortId,
+        baseFee,
+        includedCredits,
+        overagePer1k,
+        grandfatherCapPct,
+        grandfatherMonths,
+        grandfatheredAccountIds,
+      },
+      ownerToken
+    )
 
     return NextResponse.json(result)
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err)
-    const status = message.startsWith("Cohort not found") ? 404 : 400
-    return NextResponse.json({ error: message }, { status })
+    if (err instanceof HttpStatusError) {
+      return NextResponse.json({ error: err.message }, { status: err.status })
+    }
+    const status = isDatabaseError(err) ? 503 : 400
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : String(err) },
+      { status }
+    )
   }
 }
 
@@ -72,7 +82,7 @@ function parseBoundedNumber(
   if (raw === undefined || raw === null || raw === "") return fallback
   const n = Number(raw)
   if (!Number.isFinite(n)) {
-    throw new Error(`Invalid numeric parameter: ${String(raw)}`)
+    throw new HttpStatusError(400, `Invalid numeric parameter: ${String(raw)}`)
   }
   return Math.max(min, Math.min(max, n))
 }

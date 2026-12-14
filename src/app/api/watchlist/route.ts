@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server"
 import { getDatabase } from "@netlify/database"
+import {
+  assertCohortAccess,
+  extractOwnerToken,
+  HttpStatusError,
+  isDatabaseError,
+} from "@/lib/cohort-auth"
 import { ensureDatabaseReady } from "@/lib/db"
 import { DEFAULT_COHORT_ID } from "@/lib/seed-data"
 
@@ -10,15 +16,10 @@ export async function GET(req: Request) {
     await ensureDatabaseReady()
     const url = new URL(req.url)
     const cohortId = url.searchParams.get("cohortId")?.trim() || DEFAULT_COHORT_ID
+    const ownerToken = extractOwnerToken(req)
 
+    const cohortRecord = await assertCohortAccess(cohortId, ownerToken)
     const { pool } = getDatabase()
-    const cohortRes = await pool.query(
-      "SELECT id, name, is_synthetic, account_count FROM cohorts WHERE id = $1",
-      [cohortId]
-    )
-    if (cohortRes.rows.length === 0) {
-      return NextResponse.json({ error: `Cohort not found: ${cohortId}` }, { status: 404 })
-    }
 
     const rowsRes = await pool.query(
       `
@@ -92,13 +93,12 @@ export async function GET(req: Request) {
       }
     })
 
-    const cohortRow = cohortRes.rows[0]
     return NextResponse.json({
       cohort: {
-        id: String(cohortRow.id),
-        name: String(cohortRow.name),
-        isSynthetic: Boolean(cohortRow.is_synthetic),
-        accountCount: Number(cohortRow.account_count),
+        id: cohortRecord.id,
+        name: cohortRecord.name,
+        isSynthetic: cohortRecord.isSynthetic,
+        accountCount: cohortRecord.accountCount,
       },
       atRiskCount: items.length,
       criticalCount: items.filter((i: { urgency: string }) => i.urgency === "Critical").length,
@@ -106,9 +106,12 @@ export async function GET(req: Request) {
       accounts: items,
     })
   } catch (err) {
+    if (err instanceof HttpStatusError) {
+      return NextResponse.json({ error: err.message }, { status: err.status })
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },
-      { status: 500 }
+      { status: isDatabaseError(err) ? 503 : 500 }
     )
   }
 }

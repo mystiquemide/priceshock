@@ -64,7 +64,7 @@
 5. **BuyerPanelDrawer (`buyer-panel-drawer.tsx`):**
    - Secondary tab/panel on `/workspace` (never blocks the core slider math).
    - Top half: **Historical Backlash Matches** (3 verified real cases with similarity %, mitigation lesson, and clickable external source link matched via Postgres full-text search + metric distance).
-   - Bottom half: **3-Model ZDR Buyer Panel** button ("Stress-Test With Buyers") rendering 3 side-by-side cards:
+   - Bottom half: **3-Model Netlify AI Gateway Buyer Panel** button ("Stress-Test With Buyers") rendering 3 side-by-side cards:
      - Card 1: **Enterprise CFO** (`Anthropic Claude via Netlify AI Gateway`)
      - Card 2: **Power-User Champion** (`OpenAI GPT via Netlify AI Gateway`)
      - Card 3: **Churn-Risk SMB** (`Google Gemini via Netlify AI Gateway`)
@@ -90,10 +90,10 @@
 |  pricing migrations in real Postgres     +------------------------+  |
 |  SQL. Catch >35% outliers, model                                     |
 |  grandfathering, stress-test with 3                                  |
-|  ZDR AI buyer personas.                                              |
+|  Netlify AI Gateway AI buyer personas.                                              |
 |  [ Launch War-Room -> ]  [ Upload CSV ]                              |
 +----------------------------------------------------------------------+
-|  01 Load Cohort in Postgres | 02 Drag Hybrid Sliders | 03 ZDR Panel  |
+|  01 Load Cohort in Postgres | 02 Drag Hybrid Sliders | 03 Netlify AI Gateway Panel  |
 +----------------------------------------------------------------------+
 ```
 

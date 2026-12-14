@@ -1,16 +1,23 @@
 import { NextResponse } from "next/server"
 import { getDatabase } from "@netlify/database"
+import {
+  extractOwnerToken,
+  HttpStatusError,
+  isDatabaseError,
+  purgeExpiredCohorts,
+} from "@/lib/cohort-auth"
 import { ensureDatabaseReady } from "@/lib/db"
 import { runSimulation } from "@/lib/simulation"
 
 export const dynamic = "force-dynamic"
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
     await ensureDatabaseReady()
+    await purgeExpiredCohorts()
     const { id } = await context.params
     if (!id || id.length > 64) {
       return NextResponse.json({ error: "Invalid scenario ID." }, { status: 400 })
@@ -30,19 +37,35 @@ export async function GET(
     }
 
     const row = res.rows[0]
+    const ownerToken = extractOwnerToken(req)
     const gfIds = Array.isArray(row.grandfathered_account_ids)
       ? row.grandfathered_account_ids.map(Number).filter(Number.isFinite)
       : []
 
-    const simulation = await runSimulation({
-      cohortId: String(row.cohort_id),
-      baseFee: Number(row.base_fee),
-      includedCredits: Number(row.included_credits),
-      overagePer1k: Number(row.overage_per_1k),
-      grandfatherCapPct: Number(row.grandfather_cap_pct),
-      grandfatherMonths: Number(row.grandfather_months),
-      grandfatheredAccountIds: gfIds,
-    })
+    // Enforces ownerToken if the scenario's cohort is an uploaded private cohort
+    const simulation = await runSimulation(
+      {
+        cohortId: String(row.cohort_id),
+        baseFee: Number(row.base_fee),
+        includedCredits: Number(row.included_credits),
+        overagePer1k: Number(row.overage_per_1k),
+        grandfatherCapPct: Number(row.grandfather_cap_pct),
+        grandfatherMonths: Number(row.grandfather_months),
+        grandfatheredAccountIds: gfIds,
+      },
+      ownerToken
+    )
+
+    const snapshot = (row.summary_json ?? {}) as {
+      scenarioHash?: string
+      kpis?: Record<string, unknown>
+      distribution?: unknown
+    }
+    const snapshotHash = typeof snapshot.scenarioHash === "string" ? snapshot.scenarioHash : null
+    const replayHash = simulation.scenarioHash
+    const matched =
+      snapshotHash === replayHash &&
+      JSON.stringify(snapshot.kpis ?? null) === JSON.stringify(simulation.kpis)
 
     return NextResponse.json({
       scenario: {
@@ -50,12 +73,22 @@ export async function GET(
         name: String(row.name),
         createdAt: String(row.created_at),
       },
+      snapshot,
+      replayCheck: {
+        matched,
+        snapshotHash,
+        replayHash,
+        recomputedKpis: simulation.kpis,
+      },
       simulation,
     })
   } catch (err) {
+    if (err instanceof HttpStatusError) {
+      return NextResponse.json({ error: err.message }, { status: err.status })
+    }
     return NextResponse.json(
       { error: err instanceof Error ? err.message : String(err) },
-      { status: 500 }
+      { status: isDatabaseError(err) ? 503 : 500 }
     )
   }
 }
