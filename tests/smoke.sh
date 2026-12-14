@@ -41,7 +41,7 @@ check "4. POST /api/simulate (+20% cap steady-state vs window cost)" "$S2_OK" "$
 # 5. POST /api/simulate (huge overage $25/1k)
 SIM3=$(curl -sS -X POST "$BASE_URL/api/simulate" -H "Content-Type: application/json" -d '{"baseFee":99,"includedCredits":10000,"overagePer1k":25,"grandfatherCapPct":100}')
 S3_OK=$(echo "$SIM3" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); const o=d.accounts.find(a=>a.accountName==="Orion Cloud Core"); console.log(o && o.newBill===27849 && d.kpis.billShockCount>=40 ? 1 : 0);')
-check "5. POST /api/simulate (huge overage $25/1k)" "$S3_OK" "$(echo "$SIM3" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); const o=d.accounts.find(a=>a.accountName==="Orion Cloud Core"); console.log("Orion="+o.newBill+" shock="+d.kpis.billShockCount);')"
+check "5. POST /api/simulate (huge overage \$25/1k)" "$S3_OK" "$(echo "$SIM3" | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")); const o=d.accounts.find(a=>a.accountName==="Orion Cloud Core"); console.log("Orion="+o.newBill+" shock="+d.kpis.billShockCount);')"
 
 # 6. POST /api/simulate (0% cap - no account exceeds currentMrr)
 SIM4=$(curl -sS -X POST "$BASE_URL/api/simulate" -H "Content-Type: application/json" -d '{"baseFee":250,"includedCredits":10000,"overagePer1k":5,"grandfatherCapPct":0,"grandfatherMonths":12}')
