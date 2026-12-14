@@ -69,8 +69,8 @@ export default function LandingPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 space-y-24 ps-enter">
       {/* 1. Asymmetric Opening Statement + Live Sample Proof Panel */}
-      <section aria-labelledby="hero-heading" className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-start">
-        <div className="space-y-6">
+      <section aria-labelledby="hero-heading" className="grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-start">
+        <div className="min-w-0 space-y-6">
           <h1
             id="hero-heading"
             className="font-serif text-4xl font-normal leading-[1.1] tracking-[-0.01em] text-[#FFFFFF] sm:text-5xl"
@@ -103,7 +103,7 @@ export default function LandingPage() {
         </div>
 
         {/* Real-Data Proof Panel (Synthetic 50-Account Cohort) */}
-        <div className="rounded-[24px] border border-[#292D30] bg-[#000000] p-8 space-y-6">
+        <div className="min-w-0 rounded-[24px] border border-[#292D30] bg-[#000000] p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#292D30] pb-4">
             <span className="font-mono text-xs text-[#A1A4A5]">
               cohort: <span className="text-[#F0F0F0]">synthetic_50</span> (demo data)
@@ -114,17 +114,17 @@ export default function LandingPage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-[#A1A4A5]">UNCAPPED_HYBRID</span>
+            <div className="min-w-0 rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
+              <div className="space-y-1.5">
+                <p className="font-mono text-xs text-[#A1A4A5]">UNCAPPED_HYBRID</p>
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F87171]">
-                  <span className="h-2 w-2 rounded-full bg-[#F87171]" aria-hidden="true" />
-                  BILL_SHOCK
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#F87171]" aria-hidden="true" />
+                  <span>BILL_SHOCK</span>
                 </span>
               </div>
               <div>
                 <p className="text-xs text-[#A1A4A5]">Steady-state MRR</p>
-                <p className="mt-1 font-mono text-2xl font-medium text-[#FFFFFF] tabular-nums">
+                <p className="mt-1 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
                   $37,349.50
                 </p>
               </div>
@@ -134,17 +134,17 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs text-[#A1A4A5]">CAP_+20%_6MO</span>
+            <div className="min-w-0 rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
+              <div className="space-y-1.5">
+                <p className="font-mono text-xs text-[#A1A4A5]">CAP_+20%_6MO</p>
                 <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#34D399]">
-                  <span className="h-2 w-2 rounded-full bg-[#34D399]" aria-hidden="true" />
-                  SAFE
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#34D399]" aria-hidden="true" />
+                  <span>SAFE</span>
                 </span>
               </div>
               <div>
                 <p className="text-xs text-[#A1A4A5]">Grandfathering cap cost</p>
-                <p className="mt-1 font-mono text-2xl font-medium text-[#00E5FF] tabular-nums">
+                <p className="mt-1 font-mono text-xl font-medium text-[#00E5FF] tabular-nums">
                   $4,566.60/mo
                 </p>
               </div>
