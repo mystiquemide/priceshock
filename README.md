@@ -1,141 +1,90 @@
 # PriceShock
 
-## The story
+**See the bill shock before you ship the price.**
 
-SaaS and AI teams moving from flat per-seat plans to hybrid or credit-based pricing usually model the change in a fragile spreadsheet and hope they do not trigger a customer revolt on launch day.
-Billing platforms only meter usage after you commit to their stack, and static web calculators cannot show which specific accounts get hit with a >35% bill spike or what grandfathering them actually costs.
-There is no dramatic customer invoice receipt yet; this repository ships the live, deterministic Postgres simulation engine and 3-model buyer stress-test API deployed on Netlify so any founder or reviewer can test the math directly.
+PriceShock is a SaaS pricing migration and bill-shock simulator built for founders, Product leads, and RevOps teams moving from flat per-seat subscriptions to hybrid or credit-based pricing.
 
-## One-liner
+Instead of modeling tier changes in fragile spreadsheets or guessing which accounts will churn at renewal, PriceShock replays customer usage cohorts in serverless Postgres SQL (**Netlify Database**) to calculate every account's old bill, new bill, percentage delta, gross margin, break-even churn, and grandfathering cost before launch. An optional, cached 3-model buyer panel powered by **Netlify AI Gateway** stress-tests the numbers from three distinct buyer perspectives and drafts cohort-specific migration emails.
 
-I did not build a billing engine, a static 3-input pricing calculator, or a single-LLM chat wrapper. I built a Postgres-backed pricing migration war-room where every account's bill delta, gross margin, break-even churn, and grandfathering cost are computed deterministically in SQL before a single customer sees a new invoice.
+- **Live URL:** https://priceshock.netlify.app *(free, no login required)*
+- **Featured Primitive:** Netlify Database (`@netlify/database`, serverless Postgres)
+- **AI Layer:** Netlify AI Gateway (Zero Data Retention, zero external API keys)
 
-## How it works
+---
 
-You load a customer usage cohort (either the pre-loaded 50-account synthetic B2B AI SaaS cohort or your own CSV) into **Netlify Database**.
-You adjust hybrid pricing rules (base fee, included credits, overage rate, global grandfathering cap, per-account overrides) and Postgres calculates every account's exact old bill, new bill, percentage delta, margin, and bill-shock tier (`> +35%`).
-When you want a second opinion, Postgres full-text search plus SQL metric distance matches your shock profile against 6 documented SaaS pricing backlashes, and **Netlify AI Gateway** runs 3 buyer personas in parallel (Anthropic, OpenAI, Google Gemini) with results cached in Postgres by SHA-256 scenario hash.
+## Key Capabilities
 
-| Operation | Engine | Result |
-|---|---|---|
-| `POST /api/simulate` | Netlify Database (Postgres SQL) | Deterministic account-level bills, net MRR delta, gross margin, break-even churn, shock counts in ~40-50ms |
-| `POST /api/cohorts` | Netlify Database (Postgres TX) | Validates and persists custom CSV/JSON cohorts (1-500 rows); returns HTTP 400 on malformed rows |
-| `POST /api/scenarios` | Netlify Database (Postgres) | Saves verified scenario snapshot and returns a shareable ID (`ps_xxxxxxxx`) |
-| `GET /api/scenarios/[id]` | Netlify Database (Postgres) | Reloads saved scenario parameters and re-runs deterministic SQL simulation |
-| `POST /api/backlash-match` | Postgres `tsvector` FTS + SQL metric distance | Matches shock profile against 6 documented SaaS backlashes with public source URLs (cached in Postgres) |
-| `POST /api/buyer-panel` | Netlify AI Gateway (ZDR, 3 models) + Postgres cache | Returns cached or live parallel critiques + migration emails from Claude, GPT, and Gemini (with clean fallback) |
-| `GET /api/watchlist` | Netlify Database (Postgres SQL) | Daily morning watchlist of accounts with inverted/compressed margins or surging usage trends |
+- **Deterministic SQL Bill-Shock Engine (`POST /api/simulate`):** Computes per-account `newBill`, dollar and percent deltas, gross margin, break-even churn, 4-bucket shock distribution, and global or per-account grandfathering costs directly in parameterized Postgres SQL.
+- **Custom Cohort Ingestion (`GET/POST /api/cohorts`):** Ships with a pre-loaded **synthetic 50-account B2B AI SaaS sample cohort** (`default-synthetic-50`, explicitly flagged `isSynthetic: true`) and supports custom CSV or JSON uploads (1 to 500 accounts) with row-level validation.
+- **Shareable Scenario Snapshots (`GET/POST /api/scenarios`, `/api/scenarios/[id]`):** Persists pricing rule sets, grandfathering overrides, and server-verified KPI summaries to Postgres under short shareable IDs (`ps_xxxxxxxx`).
+- **Historical Pricing Backlash Matcher (`POST /api/backlash-match`):** Matches your scenario's shock profile against 6 documented SaaS pricing backlashes (Unity, Heroku, Docker, Reddit, Broadcom/VMware, Adobe) with public source links using **Postgres full-text search (`tsvector` / `ts_rank`) + SQL Euclidean metric distance**, cached in Postgres.
+- **Cached 3-Model ZDR Buyer Panel (`POST /api/buyer-panel`):** Calls Anthropic (`claude-haiku-4-5` as Enterprise CFO), OpenAI (`gpt-4o-mini` as Power-User Champion), and Google Gemini (`gemini-3.1-flash-lite` as Churn-Risk SMB) in parallel via Netlify AI Gateway. Results are cached in Postgres by SHA-256 `scenarioHash`, with a pre-computed default result and deterministic fallback if any provider fails.
+- **Morning Accounts-at-Risk Watchlist (`GET /api/watchlist`):** Queries Postgres for accounts under current flat-seat pricing whose gross margin is inverted/compressed or whose monthly usage trend is surging.
 
-## Try it in 2 minutes
+---
 
-**Live URL:** https://priceshock.netlify.app *(free, no login required)*
+## Architecture
 
-*(Note: The backend API path below is live in production now; interactive frontend screens are pending and next in the build order.)*
+- **Framework:** Next.js 16 (App Router, TypeScript) on Netlify
+- **Database:** Netlify Database (`@netlify/database`, Neon-backed serverless Postgres)
+  - Tables: `cohorts`, `accounts`, `scenarios`, `backlash_cases`, `buyer_panel_cache`, `backlash_query_cache`
+  - All financial arithmetic runs deterministically in Postgres SQL; no LLM performs billing math.
+- **AI Gateway:** Netlify AI Gateway auto-injects provider credentials at runtime for `@anthropic-ai/sdk`, `openai`, and `@google/genai` with Zero Data Retention (ZDR).
 
-### API path (runnable in 2 minutes)
+---
 
-**1. Check live database state and counts:**
+## API Reference
+
+| Method & Endpoint | Description |
+|---|---|
+| `GET /api/health` | Database connectivity, table row counts, matching mode (`postgres-fts-and-metric-distance`), and AI Gateway status |
+| `GET /api/cohorts` | List available cohorts (default synthetic 50-account sample + uploaded cohorts) |
+| `POST /api/cohorts` | Upload and validate a CSV or JSON customer cohort (1 to 500 accounts) |
+| `POST /api/simulate` | Run deterministic Postgres SQL bill-shock simulation for a cohort and pricing rule set |
+| `POST /api/scenarios` | Persist a verified scenario snapshot and return a shareable ID |
+| `GET /api/scenarios/[id]` | Retrieve a saved scenario and recompute its live simulation |
+| `POST /api/backlash-match` | Match a shock profile against 6 documented pricing backlash cases via Postgres full-text search + metric distance |
+| `POST /api/buyer-panel` | Return cached or live 3-model ZDR buyer critiques and migration emails |
+| `GET /api/watchlist` | Return daily accounts at risk of margin inversion or overage shock under current pricing |
+
+### Quick API Examples
+
 ```bash
+# 1. Check live health and DB counts
 curl -s https://priceshock.netlify.app/api/health
-```
 
-**2. Run the default uncapped hybrid migration (watch 9 accounts hit >35% Bill Shock, led by Apex AI Holdings at +101.57%):**
-```bash
+# 2. Simulate uncapped hybrid pricing ($99 base, 25k included credits, $3.50/1k overage)
 curl -s -X POST https://priceshock.netlify.app/api/simulate \
   -H "Content-Type: application/json" \
   -d '{"baseFee":99,"includedCredits":25000,"overagePer1k":3.5,"grandfatherCapPct":100,"grandfatherMonths":6}'
-```
 
-**3. Apply a +20% grandfathering cap (watch Bill Shock drop from 9 accounts to 0 and see the exact $4,566.60/mo grandfathering cost):**
-```bash
+# 3. Apply a +20% grandfathering cap (drops bill-shock accounts from 9 to 0)
 curl -s -X POST https://priceshock.netlify.app/api/simulate \
   -H "Content-Type: application/json" \
   -d '{"baseFee":99,"includedCredits":25000,"overagePer1k":3.5,"grandfatherCapPct":20,"grandfatherMonths":6}'
-```
 
-**4. Match against documented historical pricing backlashes (Postgres full-text search + metric distance):**
-```bash
-curl -s -X POST https://priceshock.netlify.app/api/backlash-match \
-  -H "Content-Type: application/json" \
-  -d '{"baseFee":99,"includedCredits":25000,"overagePer1k":3.5}'
-```
-
-**5. Call the cached 3-model ZDR buyer panel via Netlify AI Gateway:**
-```bash
+# 4. Run cached 3-model ZDR buyer panel
 curl -s -X POST https://priceshock.netlify.app/api/buyer-panel \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
 
-**6. Check the daily "Accounts at Risk" morning watchlist:**
-```bash
-curl -s https://priceshock.netlify.app/api/watchlist
-```
+---
 
-## 12 ways I tested PriceShock
+## Documented Backlash Corpus
 
-| Case | Outcome | Verification |
-|---|---|---|
-| 1. Live DB health & seed counts | PASS - `cohorts: 1`, `accounts: 50`, `backlashCases: 6`, `buyerPanelCache: 1` | `GET /api/health` |
-| 2. Synthetic cohort listing | PASS - `default-synthetic-50` flagged `isSynthetic: true` | `GET /api/cohorts` |
-| 3. Default 50-account SQL simulation | PASS - MRR `$31,750 -> $37,349.50`, `billShockCount: 9`, Apex AI Holdings `$3,021.50` exact | `POST /api/simulate` |
-| 4. Edge case: zero usage (`monthly_credits = 0`) | PASS - every account billed exact `baseFee` (`$99`), `billShockCount: 0` | `POST /api/cohorts` + `POST /api/simulate` |
-| 5. Edge case: huge overage (`$25/1k`) | PASS - Orion Cloud Core `$27,849` exact (`99 + 1110 * 25`), `46/50` shock | `POST /api/simulate` |
-| 6. Edge case: all increases capped (`grandfatherCapPct = 0%`) | PASS - `billShockCount: 0`, zero accounts exceed `currentMrr` | `POST /api/simulate` |
-| 7. Edge case: bad CSV (missing cols & negative MRR) | PASS - rejected cleanly with `HTTP 400` and row-level error details | `POST /api/cohorts` |
-| 8. Scenario save, reload & missing ID | PASS - `HTTP 201` save, `HTTP 200` reload matching `projectedMrr`, `HTTP 404` on unknown ID | `POST /api/scenarios` + `GET /api/scenarios/[id]` |
-| 9. Backlash matcher + Postgres cache hit | PASS - Call 1 `cached: false` (`postgres-fts-and-metric-distance`), Call 2 `cached: true` | `POST /api/backlash-match` |
-| 10. Pre-computed default buyer panel cache | PASS - `HTTP 200`, `cached: true`, `mode: precomputed-cache`, 3 personas | `POST /api/buyer-panel` |
-| 11. Live 3-model AI Gateway -> cache hit | PASS - Call 1 live parallel (`Anthropic: ok`, `OpenAI: ok`, `Google Gemini: ok`), Call 2 `cached: true` | `POST /api/buyer-panel` |
-| 12. Morning watchlist risk query | PASS - returns margin-inverted and surging-usage accounts ordered by urgency | `GET /api/watchlist` |
+Every historical case in `backlash_cases` links to a verified public source:
 
-## Live proof & endpoints
+1. **Unity (2023)** - [Runtime Fee Cancellation](https://unity.com/blog/unity-is-canceling-the-runtime-fee)
+2. **Heroku (2022)** - [Free Tier Removal](https://www.heroku.com/blog/next-chapter/)
+3. **Docker (2023)** - [Free Team Plan Sunset Reversal](https://www.docker.com/blog/no-longer-sunsetting-the-free-team-plan/)
+4. **Reddit (2023)** - [Data API Pricing Controversy](https://en.wikipedia.org/wiki/2023_Reddit_API_controversy)
+5. **Broadcom / VMware (2024)** - [Perpetual-to-Subscription Bundling](https://en.wikipedia.org/wiki/VMware#Acquisition_by_Broadcom)
+6. **Adobe (2024)** - [FTC/DOJ Suit Over Hidden Termination Fees](https://www.theverge.com/2024/6/17/24180196/adobe-us-ftc-doj-sues-subscriptions-cancel)
 
-- **Live Production URL:** https://priceshock.netlify.app
-- **Netlify Project:** `priceshock` (`a3f0109f-014a-4cc0-81c1-c261d8c56ae9`)
-- **Netlify Team Slug:** `mide27145`
-- **Track / Theme:** Netlify Unwrapped - Track 2 (Work Tools)
-- **Featured Primitives:**
-  - **Netlify Database (`@netlify/database`):** Serverless Postgres powering all deterministic SQL bill-shock math, CSV cohort ingestion, scenario snapshots, Postgres `tsvector` full-text + metric-distance backlash matching, and AI response caching.
-  - **Netlify AI Gateway:** Zero-key, Zero Data Retention (ZDR) parallel routing to Anthropic (`claude-haiku-4-5`), OpenAI (`gpt-4o-mini`), and Google Gemini (`gemini-3.1-flash-lite`) for the 3-model buyer revolt panel.
-- **Documented Backlash Corpus (6 real cases with verified public links):**
-  - Unity (2023) - [Runtime Fee Cancellation](https://unity.com/blog/unity-is-canceling-the-runtime-fee)
-  - Heroku (2022) - [Free Tier Removal](https://www.heroku.com/blog/next-chapter/)
-  - Docker (2023) - [Free Team Plan Sunset Reversal](https://www.docker.com/blog/no-longer-sunsetting-the-free-team-plan/)
-  - Reddit (2023) - [Data API Pricing Controversy](https://en.wikipedia.org/wiki/2023_Reddit_API_controversy)
-  - Broadcom / VMware (2024) - [Perpetual-to-Subscription Bundling](https://en.wikipedia.org/wiki/VMware#Acquisition_by_Broadcom)
-  - Adobe (2024) - [FTC/DOJ Suit Over Hidden Termination Fees](https://www.theverge.com/2024/6/17/24180196/adobe-us-ftc-doj-sues-subscriptions-cancel)
+---
 
-## Real usage
-
-No external customer companies have run live billing migrations through PriceShock yet. The pre-loaded 50-account B2B AI SaaS dataset (`default-synthetic-50`) is **synthetic sample data** created so anyone can test realistic seat-to-hybrid transitions immediately without uploading private customer financials.
-
-## How this differs
-
-| Alternative | What it does | Why PriceShock is different |
-|---|---|---|
-| **Orb / Metronome / Stripe Billing** | Production usage metering and invoicing infrastructure | Requires adopting a billing stack first; PriceShock simulates account-level bill shock *before* you touch billing |
-| **Monetizely** | Macro revenue forecasting from read-only Stripe subscription data | Models plan-level revenue bands; PriceShock replays per-account credit usage, gross margin, and individual grandfathering overrides in SQL |
-| **Stigg / Schematic** | Runtime feature gating and entitlement enforcement | Enforces grandfathering rules in production; PriceShock helps you decide *which* accounts to grandfather and what it costs |
-| **Static web calculators / 14-tab spreadsheets** | 3-input ARPA calculators or fragile manual Excel formulas | No persistent cohort database, no shareable scenario snapshots, and no automated buyer-objection stress testing |
-| **Single-LLM pricing chat wrapper** | Feeds a prompt to one model and asks it to estimate revenue | LLMs hallucinate pricing arithmetic; PriceShock runs 100% of math deterministically in Postgres SQL and uses 3 ZDR models strictly for qualitative buyer critique |
-
-## Honest limitations
-
-- **Frontend screens pending:** All 8 backend API routes are live and tested on production, while the interactive slider workspace (`/workspace`), shareable scenario UI (`/s/[id]`), and watchlist UI (`/watchlist`) are held for the next phase.
-- **No embedding-based vector search:** Netlify AI Gateway does not expose an `/embeddings` endpoint, so backlash matching uses Postgres `tsvector` (`ts_rank`) full-text search combined with SQL Euclidean metric distance rather than vector embeddings.
-- **Synthetic default dataset:** The 50-account sample cohort is synthetic demo data (explicitly flagged `isSynthetic: true`).
-- **No billing writeback or multi-currency:** USD only; does not push plan changes to Stripe, Orb, or Metronome; migration emails are copy-ready drafts, not auto-sent.
-- **Unaudited hackathon build:** Free, public, and login-free for hackathon evaluation; do not upload sensitive regulated PII without adding authentication and tenant isolation first.
-
-## What's real
-
-The Postgres backend API path (all 8 routes on Netlify Database + cached 3-model Netlify AI Gateway buyer panel with deterministic fallback) is real and live on production; the interactive frontend screens are pending.
-
-- **Where the math lives:** 100% deterministic parameterized Postgres SQL in [simulation.ts](src/lib/simulation.ts). No LLM touches billing arithmetic.
-- **Where the AI lives:** Optional on-demand 3-model ZDR buyer panel in [ai-gateway.ts](src/lib/ai-gateway.ts), cached in Postgres (`buyer_panel_cache`) by SHA-256 `scenarioHash` with a pre-computed default result and clean per-model deterministic fallback.
-
-## Run locally
+## Local Development
 
 ```bash
 git clone https://github.com/mystiquemide/priceshock-app.git
@@ -144,3 +93,13 @@ npm install
 cp .env.example .env
 npx netlify dev
 ```
+
+On Netlify (`npx netlify dev` after first production deploy, or in production), `NETLIFY_DB_URL` and AI Gateway provider variables are injected automatically. See [.env.example](.env.example) for optional BYOK overrides.
+
+---
+
+## Current Status & Scope Notes
+
+- **Backend (Live):** All 8 API routes are deployed and verified on `https://priceshock.netlify.app`.
+- **Frontend Screens (In Progress):** Interactive slider workspace, shareable scenario page, and watchlist UI are next in the build order.
+- **Data & Matching Notes:** The default 50-account dataset is **synthetic sample data**. Backlash matching uses Postgres `tsvector` full-text search plus SQL metric distance (Netlify AI Gateway does not expose an embeddings endpoint). Modeling is USD-only with no live billing writeback.
