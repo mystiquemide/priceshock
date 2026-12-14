@@ -21,6 +21,7 @@ import {
   formatCurrency,
   formatSignedCurrency,
   formatSignedPct,
+  formatUserFacingApiError,
   type BacklashMatchResult,
   type BuyerPanelResponse,
   type RiskTier,
@@ -107,6 +108,7 @@ export function PricingWorkspace() {
   const [sim, setSim] = useState<SimulationResult | null>(null)
   const [simLoading, setSimLoading] = useState(true)
   const [simError, setSimError] = useState<string | null>(null)
+  const [retryCounter, setRetryCounter] = useState(0)
 
   const [activeTab, setActiveTab] = useState<"accounts" | "analysis">("accounts")
   const [tierFilter, setTierFilter] = useState<"All" | RiskTier>("All")
@@ -154,15 +156,21 @@ export function PricingWorkspace() {
           body: JSON.stringify(params),
           signal: controller.signal,
         })
-        const json = await res.json()
+        const json = await res.json().catch(() => ({}))
         if (!res.ok) {
-          setSimError(json.error || `Simulation failed (HTTP ${res.status}).`)
+          setSimError(
+            formatUserFacingApiError(
+              res.status,
+              json.error,
+              "Couldn't load the cohort. Try again."
+            )
+          )
           return
         }
         setSim(json as SimulationResult)
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
-          setSimError("Could not reach the simulation API. Please retry.")
+          setSimError("Couldn't load the cohort. Try again.")
         }
       } finally {
         setSimLoading(false)
@@ -170,7 +178,7 @@ export function PricingWorkspace() {
     }, 140)
 
     return () => clearTimeout(timer)
-  }, [params, ownerToken, buildHeaders])
+  }, [params, ownerToken, buildHeaders, retryCounter])
 
   const fetchBacklash = useCallback(async () => {
     setBacklashLoading(true)
@@ -181,14 +189,20 @@ export function PricingWorkspace() {
         headers: buildHeaders(ownerToken),
         body: JSON.stringify(params),
       })
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setBacklashError(json.error || `Backlash match failed (HTTP ${res.status}).`)
+        setBacklashError(
+          formatUserFacingApiError(
+            res.status,
+            json.error,
+            "Couldn't load backlash matches. Try again."
+          )
+        )
         return
       }
       setBacklash(json as BacklashMatchResult)
     } catch {
-      setBacklashError("Could not load backlash pattern matches.")
+      setBacklashError("Couldn't load backlash matches. Try again.")
     } finally {
       setBacklashLoading(false)
     }
@@ -203,15 +217,21 @@ export function PricingWorkspace() {
         headers: buildHeaders(ownerToken),
         body: JSON.stringify(params),
       })
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setBuyerPanelError(json.error || `Buyer panel failed (HTTP ${res.status}).`)
+        setBuyerPanelError(
+          formatUserFacingApiError(
+            res.status,
+            json.error,
+            "Couldn't load the buyer panel. Try again."
+          )
+        )
         return
       }
       setBuyerPanel(json as BuyerPanelResponse)
       setPanelLoadedOnce(true)
     } catch {
-      setBuyerPanelError("Could not reach Netlify AI Gateway buyer panel.")
+      setBuyerPanelError("Couldn't load the buyer panel. Try again.")
     } finally {
       setBuyerPanelLoading(false)
     }
@@ -272,14 +292,20 @@ export function PricingWorkspace() {
           name: `$${params.baseFee} base + $${params.overagePer1k}/1k (${capLabel})`,
         }),
       })
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setSaveError(json.error || "Could not save scenario.")
+        setSaveError(
+          formatUserFacingApiError(
+            res.status,
+            json.error,
+            "Couldn't save this scenario. Try again."
+          )
+        )
         return
       }
       setSavedSharePath(json.sharePath)
     } catch {
-      setSaveError("Network error while saving scenario.")
+      setSaveError("Couldn't save this scenario. Try again.")
     } finally {
       setSavingScenario(false)
     }
@@ -820,6 +846,26 @@ export function PricingWorkspace() {
                           className="h-12 rounded-[6px] border border-[#292D30] bg-[#000000] animate-pulse"
                         />
                       ))}
+                    </div>
+                  ) : !sim && simError ? (
+                    <div
+                      role="alert"
+                      className="rounded-[16px] border border-[#292D30] bg-[#000000] p-8 text-center space-y-3"
+                    >
+                      <div className="inline-flex items-center gap-2 font-mono text-xs text-[#F87171]">
+                        <span className="h-2 w-2 rounded-full bg-[#F87171]" aria-hidden="true" />
+                        <span>LOAD_FAILED</span>
+                      </div>
+                      <p className="text-sm font-medium text-[#FFFFFF]">{simError}</p>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setRetryCounter((n) => n + 1)}
+                          className="ps-ghost-btn inline-flex min-h-[44px] items-center px-4 text-xs font-medium"
+                        >
+                          Try again
+                        </button>
+                      </div>
                     </div>
                   ) : filteredAccounts.length === 0 ? (
                     <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-8 text-center">
