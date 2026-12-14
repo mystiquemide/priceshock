@@ -190,11 +190,11 @@ export interface BuyerPanelPayload {
   personas: BuyerPersonaResult[]
 }
 
-// Pre-computed buyer panel for the default UNCAPPED balanced hybrid scenario
-// ($99 base, 25k included credits, $3.50/1k overage, no grandfathering cap active).
+// Pre-computed buyer panel generated from a live 3-model Netlify AI Gateway run on the
+// default UNCAPPED balanced hybrid scenario ($99 base, 25k credits, $3.50/1k overage, no cap).
 export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
   mode: "precomputed-cache",
-  generatedAt: "2026-12-14T07:45:00.000Z",
+  generatedAt: "2026-12-14T08:58:04.443Z",
   personas: [
     {
       persona: "Enterprise CFO",
@@ -202,15 +202,15 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       model: "claude-haiku-4-5",
       status: "ok",
       cached: true,
-      latencyMs: 0,
+      latencyMs: 2877,
       topObjection:
-        "Apex AI Holdings jumps +101.57% ($1,499 to $3,021.50) with no grandfathering cap active. Uncapped usage overages break annual IT budget approvals.",
+        "No grandfathering cap means our bill could double overnight. Apex AI Holdings faces a 101.57% increase ($1,499 to $3,021.50/month). We need predictable costs, not uncapped variable billing.",
       pricingLoophole:
-        "Without a committed-use credit tier or spend ceiling, procurement will freeze expansion and open a renewal RFP.",
+        "Overage pricing at $3.50 per 1k credits with no spend cap creates open-ended liability. At scale, usage spikes trigger unlimited charges mid-year with zero protection.",
       churnRisk: "Critical",
-      migrationEmailSubject: "Upcoming hybrid pricing & enterprise credit pool options",
+      migrationEmailSubject: "Critical: Pricing changes effective next renewal",
       migrationEmailBody:
-        "Hi Finance Team,\n\nWe are moving to hybrid credit pricing ($99/mo + $3.50/1k overage above 25k credits). Because your usage is above the standard pool, let us lock in a custom annual credit commitment and optional spend cap before your next cycle.",
+        "Your account will transition to new pricing at next renewal with no grandfathering or spend protection. Nine of your peer accounts face bill increases of 56-101%. We recommend reviewing usage patterns and credit allocation now to plan for the new cost structure.",
     },
     {
       persona: "Power-User Champion",
@@ -218,15 +218,14 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       model: "gpt-4o-mini",
       status: "ok",
       cached: true,
-      latencyMs: 0,
-      topObjection:
-        "High-adoption teams like MetricForge (+71.37%) and PulseGrid Labs face steep uncapped overages at $3.50/1k credits with no transition cap.",
+      latencyMs: 1846,
+      topObjection: "Concerns about increased billing after migration due to high adoption.",
       pricingLoophole:
-        "Power teams will throttle automations or move batch workloads off-platform unless included credit pools scale by tier.",
-      churnRisk: "High",
-      migrationEmailSubject: "Reviewing your top credit drivers before hybrid pricing",
+        "The new pricing model offers no caps or limits, allowing for flexible scaling without penalties.",
+      churnRisk: "Medium",
+      migrationEmailSubject: "Important Update: Upcoming Changes to Your Billing Plan",
       migrationEmailBody:
-        "Hey Team,\n\nYour automations run well above our 25k included credit pool under the new hybrid plan. Let us review your heaviest workflows this week and configure usage alerts at 75% and 90% so there are no surprise overages.",
+        "We are migrating to a new pricing model that provides unlimited growth potential without any billing caps. This transition is designed to support your high adoption and automation workflow needs.",
     },
     {
       persona: "Churn-Risk SMB",
@@ -234,15 +233,15 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       model: "gemini-3.1-flash-lite",
       status: "ok",
       cached: true,
-      latencyMs: 0,
+      latencyMs: 1218,
       topObjection:
-        "Small teams like Driftwood AI (+93.29%, $149 to $288) get hit with nearly 2x bills overnight because no cap is active on overages.",
+        "The 71% to 101% price hikes on our key accounts are unsustainable for our small team budget and create unpredictable monthly expenses.",
       pricingLoophole:
-        "SMBs prefer a predictable fixed ceiling over variable overages; without a self-serve hard spend cap, month-one cancellations spike.",
-      churnRisk: "High",
-      migrationEmailSubject: "Keeping your monthly bill predictable on hybrid plans",
+        "Our usage patterns across 9 bill-shocked accounts now exceed the included credits, forcing us into uncapped overage fees that destroy our margins.",
+      churnRisk: "Critical",
+      migrationEmailSubject: "Urgent concern regarding your new pricing structure",
       migrationEmailBody:
-        "Hi there,\n\nWe are introducing hybrid credit pricing ($99/mo including 25k credits). You can set a hard monthly spend alert in settings or reach out to discuss a fixed-tier option before the change takes effect.",
+        "The recent price increases create unpredictable costs that our small team simply cannot absorb. We need to discuss how this shift impacts our budget immediately or we will be forced to look for alternative providers.",
     },
   ],
 }
