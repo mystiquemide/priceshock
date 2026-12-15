@@ -384,7 +384,7 @@ export function PricingWorkspace() {
                 <span className="text-[#00E5FF]">{sim.scenarioHash.slice(0, 12)}</span>
               </>
             ) : (
-              "Loading Postgres cohort..."
+              "Loading sample cohort..."
             )}
           </p>
         </div>
@@ -839,13 +839,54 @@ export function PricingWorkspace() {
                   </div>
 
                   {simLoading && !sim ? (
-                    <div className="space-y-2">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <div
-                          key={i}
-                          className="h-12 rounded-[6px] border border-[#292D30] bg-[#000000] animate-pulse"
-                        />
-                      ))}
+                    <div aria-busy="true" aria-label="Loading sample cohort">
+                      {/* Desktop table skeleton */}
+                      <div className="hidden md:block overflow-x-auto">
+                        <table className="w-full border-collapse text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-[#292D30] text-[#A1A4A5]">
+                              <th className="py-3 pr-3 font-medium">ID</th>
+                              <th className="py-3 pr-3 font-medium">Account</th>
+                              <th className="py-3 pr-3 text-right font-medium">Credits/mo</th>
+                              <th className="py-3 pr-3 text-right font-medium">Current</th>
+                              <th className="py-3 pr-3 text-right font-medium">New bill</th>
+                              <th className="py-3 pr-3 text-right font-medium">Delta</th>
+                              <th className="py-3 pr-3 font-medium">Status</th>
+                              <th className="py-3 text-right font-medium">Rate lock</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#292D30]">
+                            {[0, 1, 2, 3, 4].map((i) => (
+                              <tr key={i} className="animate-pulse">
+                                <td className="py-3.5 pr-3"><div className="h-3.5 w-8 rounded bg-[#181B1D]" /></td>
+                                <td className="py-3.5 pr-3"><div className="h-4 w-36 rounded bg-[#181B1D]" /></td>
+                                <td className="py-3.5 pr-3"><div className="ml-auto h-3.5 w-16 rounded bg-[#181B1D]" /></td>
+                                <td className="py-3.5 pr-3"><div className="ml-auto h-3.5 w-16 rounded bg-[#181B1D]" /></td>
+                                <td className="py-3.5 pr-3"><div className="ml-auto h-3.5 w-16 rounded bg-[#181B1D]" /></td>
+                                <td className="py-3.5 pr-3"><div className="ml-auto h-3.5 w-14 rounded bg-[#181B1D]" /></td>
+                                <td className="py-3.5 pr-3"><div className="h-6 w-20 rounded-[6px] bg-[#181B1D]" /></td>
+                                <td className="py-3.5"><div className="ml-auto h-9 w-16 rounded-[6px] bg-[#181B1D]" /></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {/* Mobile stacked card skeleton */}
+                      <div className="space-y-3 md:hidden">
+                        {[0, 1, 2, 3].map((i) => (
+                          <div
+                            key={i}
+                            className="rounded-[16px] border border-[#292D30] bg-[#000000] p-4 space-y-3 animate-pulse"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="h-4 w-36 rounded bg-[#181B1D]" />
+                              <div className="h-6 w-20 rounded-[6px] bg-[#181B1D]" />
+                            </div>
+                            <div className="h-3.5 w-44 rounded bg-[#181B1D]" />
+                            <div className="h-10 w-full rounded-[6px] bg-[#181B1D]" />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   ) : !sim && simError ? (
                     <div
@@ -868,14 +909,25 @@ export function PricingWorkspace() {
                       </div>
                     </div>
                   ) : filteredAccounts.length === 0 ? (
-                    <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-8 text-center">
+                    <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-8 text-center space-y-3">
                       <p className="text-sm font-medium text-[#FFFFFF]">
                         No accounts match this filter.
                       </p>
-                      <p className="mt-1 text-xs text-[#A1A4A5]">
-                        Clear the search box or switch back to &quot;All&quot; tiers to view every
-                        account.
+                      <p className="text-xs text-[#A1A4A5]">
+                        Clear the filter to see all accounts.
                       </p>
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTierFilter("All")
+                            setSearchQuery("")
+                          }}
+                          className="ps-ghost-btn inline-flex min-h-[44px] items-center px-4 text-xs font-medium"
+                        >
+                          Clear filter
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <>

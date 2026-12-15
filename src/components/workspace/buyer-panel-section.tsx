@@ -30,7 +30,7 @@ function ChurnRiskTag({ risk }: { risk: BuyerPersonaResult["churnRisk"] }) {
         aria-hidden="true"
       />
       <span className="font-mono text-xs font-medium" style={{ color }}>
-        {risk.toUpperCase()}_RISK
+        {risk} risk
       </span>
     </span>
   )
@@ -144,7 +144,9 @@ export function BuyerPanelSection({
             ))}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-[#A1A4A5]">No backlash matches returned yet.</p>
+          <p className="mt-4 text-sm text-[#A1A4A5]">
+            No matches yet. Adjust the pricing rules to see which documented backlashes they resemble.
+          </p>
         )}
       </section>
 
@@ -159,7 +161,7 @@ export function BuyerPanelSection({
               3-model buyer stress test (Netlify AI Gateway)
             </h2>
             <p className="mt-1 text-sm text-[#A1A4A5]">
-              Runs Anthropic, OpenAI, and Google Gemini in parallel against your top impacted accounts and exact cap settings.
+              Sends your top impacted accounts and cap settings to Anthropic, OpenAI, and Google Gemini.
             </p>
           </div>
           <button
@@ -176,8 +178,8 @@ export function BuyerPanelSection({
               {buyerPanelLoading
                 ? "Running 3 models..."
                 : isStalePanel
-                ? "Stress-test updated rules"
-                : "Refresh buyer panel"}
+                ? "Run stress test"
+                : "Refresh stress test"}
             </span>
           </button>
         </div>
@@ -208,8 +210,8 @@ export function BuyerPanelSection({
         )}
 
         {isStalePanel && buyerPanel && (
-          <p className="mt-3 font-mono text-xs text-[#60A5FA]">
-            SLIDERS_CHANGED: Select &quot;Stress-test updated rules&quot; to evaluate the current numbers.
+          <p className="mt-3 text-[13px] text-[#60A5FA]">
+            Rules changed since the last run. Run the stress test to update buyer reactions.
           </p>
         )}
 

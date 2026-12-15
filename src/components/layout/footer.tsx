@@ -3,7 +3,7 @@ export function Footer() {
     <footer className="mt-20 border-t border-[#292D30] bg-[#000000] py-8">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 text-xs text-[#A1A4A5] sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="leading-relaxed">
-          Deterministic SQL pricing migrations on Netlify Database. Optional 3-model buyer stress test via Netlify AI Gateway.
+          Price plan changes in SQL before customers see them. Optional AI buyer stress test via Netlify AI Gateway.
         </p>
         <div className="flex flex-wrap items-center gap-4 shrink-0">
           <a
