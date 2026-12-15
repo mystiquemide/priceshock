@@ -12,7 +12,15 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Netlify CLI build output (gitignored, generated locally)
+    ".netlify/**",
   ]),
+  {
+    rules: {
+      // Existing fetch-on-mount effects in the workspace views. Warn until they are refactored.
+      "react-hooks/set-state-in-effect": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;
