@@ -63,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       className={`${spectral.variable} ${barlowSemiCondensed.variable} ${barlow.variable} ${azeretMono.variable} h-full bg-[#000000] antialiased`}
     >
-      <body className="min-h-full bg-[#000000] text-[#F0F0F0] flex flex-col">
+      <body className="min-h-full bg-[#000000] text-[#F0F0F0] flex flex-col pb-20">
         <Nav />
         <main className="flex-1 bg-[#000000]">{children}</main>
         <Footer />

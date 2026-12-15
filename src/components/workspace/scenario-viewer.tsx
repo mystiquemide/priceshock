@@ -325,7 +325,7 @@ export function ScenarioViewer({ id }: { id: string }) {
       {/* Snapshot KPI Strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Grandfathering cap cost</p>
+          <p className="text-[13px] text-[#A1A4A5]">Grandfathering cap cost</p>
           <p
             className={`mt-2 font-mono text-xl font-medium tabular-nums ${
               kpis.grandfatherCostMonthly > 0 ? "text-[#00E5FF]" : "text-[#FFFFFF]"
@@ -333,7 +333,7 @@ export function ScenarioViewer({ id }: { id: string }) {
           >
             {formatCurrency(kpis.grandfatherCostMonthly)}/mo
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+          <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
             {capActive
               ? `${formatCurrency(kpis.grandfatherTotalWindowCost)} / ${p.grandfatherMonths}m (${kpis.grandfatheredCount} protected)`
               : "Uncapped"}
@@ -341,12 +341,12 @@ export function ScenarioViewer({ id }: { id: string }) {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Steady-state MRR (post-window)</p>
+          <p className="text-[13px] text-[#A1A4A5]">Steady-state MRR (post-window)</p>
           <p className="mt-2 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
             {formatCurrency(kpis.projectedMrrSteadyState)}
           </p>
           <p
-            className={`mt-1.5 font-mono text-[11px] tabular-nums ${
+            className={`mt-1.5 font-mono text-xs tabular-nums ${
               kpis.netMrrDeltaSteadyState >= 0 ? "text-[#34D399]" : "text-[#F87171]"
             }`}
           >
@@ -356,12 +356,12 @@ export function ScenarioViewer({ id }: { id: string }) {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">During-window MRR</p>
+          <p className="text-[13px] text-[#A1A4A5]">During-window MRR</p>
           <p className="mt-2 font-mono text-xl font-medium text-[#F0F0F0] tabular-nums">
             {formatCurrency(kpis.projectedMrrDuringWindow)}
           </p>
           <p
-            className={`mt-1.5 font-mono text-[11px] tabular-nums ${
+            className={`mt-1.5 font-mono text-xs tabular-nums ${
               kpis.netMrrDeltaDuringWindow >= 0 ? "text-[#34D399]" : "text-[#F87171]"
             }`}
           >
@@ -371,18 +371,18 @@ export function ScenarioViewer({ id }: { id: string }) {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Projected gross margin</p>
+          <p className="text-[13px] text-[#A1A4A5]">Projected gross margin</p>
           <p className="mt-2 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
             {kpis.projectedGrossMarginDuringWindowPct.toFixed(1)}%
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+          <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
             steady {kpis.projectedGrossMarginSteadyStatePct.toFixed(1)}% / now{" "}
             {kpis.currentGrossMarginPct.toFixed(1)}%
           </p>
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Bill shock (&gt;+35%)</p>
+          <p className="text-[13px] text-[#A1A4A5]">Bill shock (&gt;+35%)</p>
           <p
             className={`mt-2 font-mono text-xl font-medium tabular-nums ${
               kpis.billShockCount > 0 ? "text-[#F87171]" : "text-[#34D399]"
@@ -390,7 +390,7 @@ export function ScenarioViewer({ id }: { id: string }) {
           >
             {kpis.billShockCount} accounts
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+          <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
             break-even churn {kpis.breakEvenChurnDuringWindowPct.toFixed(1)}%
           </p>
         </div>
@@ -469,7 +469,7 @@ export function ScenarioViewer({ id }: { id: string }) {
                   <td className="py-3 pr-3 font-mono text-[#A1A4A5] tabular-nums">#{acc.id}</td>
                   <td className="py-3 pr-3">
                     <p className="text-sm font-medium text-[#FFFFFF]">{acc.accountName}</p>
-                    <p className="text-[11px] text-[#A1A4A5]">{acc.segment}</p>
+                    <p className="text-xs text-[#A1A4A5]">{acc.segment}</p>
                   </td>
                   <td className="py-3 pr-3 text-right font-mono text-[#A1A4A5] tabular-nums">
                     {acc.monthlyCredits.toLocaleString()}
@@ -512,7 +512,7 @@ export function ScenarioViewer({ id }: { id: string }) {
                     <span className="font-mono text-xs text-[#A1A4A5] mr-1.5">#{acc.id}</span>
                     {acc.accountName}
                   </p>
-                  <p className="font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+                  <p className="font-mono text-xs text-[#A1A4A5] tabular-nums">
                     {acc.segment} / {acc.monthlyCredits.toLocaleString()} credits/mo
                   </p>
                 </div>

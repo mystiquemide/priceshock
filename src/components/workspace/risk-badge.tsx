@@ -16,7 +16,7 @@ export function RiskBadge({ tier }: { tier: RiskTier }) {
         style={{ backgroundColor: color }}
         aria-hidden="true"
       />
-      <span className="font-mono text-[11px] font-medium tracking-tight" style={{ color }}>
+      <span className="font-mono text-xs font-medium tracking-tight" style={{ color }}>
         {label}
       </span>
     </span>

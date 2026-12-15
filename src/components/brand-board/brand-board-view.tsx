@@ -299,7 +299,7 @@ function DirectionCard({ dir }: { dir: DirectionConfig }) {
               <p style={{ color: t.textMuted }} className={`text-xs ${dir.monoFontClass}`}>
                 {s.hex}
               </p>
-              <p style={{ color: t.textMuted }} className="mt-0.5 text-[11px]">
+              <p style={{ color: t.textMuted }} className="mt-0.5 text-xs">
                 {s.contrast}
               </p>
             </div>
@@ -620,7 +620,7 @@ function DirectionDCard() {
               <p style={{ color: "#A1A4A5" }} className={`text-xs ${monoClass}`}>
                 {s.hex}
               </p>
-              <p style={{ color: "#A1A4A5" }} className="mt-0.5 text-[11px]">
+              <p style={{ color: "#A1A4A5" }} className="mt-0.5 text-xs">
                 {s.contrast}
               </p>
             </div>
@@ -883,7 +883,7 @@ function DirectionDCard() {
                           style={{ backgroundColor: statusColor }}
                           aria-hidden="true"
                         />
-                        <span style={{ color: statusColor }} className={`text-[11px] ${monoClass}`}>
+                        <span style={{ color: statusColor }} className={`text-xs ${monoClass}`}>
                           {statusLabel}
                         </span>
                       </span>
