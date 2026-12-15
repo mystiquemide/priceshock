@@ -29,7 +29,7 @@ function ChurnRiskTag({ risk }: { risk: BuyerPersonaResult["churnRisk"] }) {
         style={{ backgroundColor: color }}
         aria-hidden="true"
       />
-      <span className="font-mono text-[11px] font-medium" style={{ color }}>
+      <span className="font-mono text-xs font-medium" style={{ color }}>
         {risk.toUpperCase()}_RISK
       </span>
     </span>
@@ -59,24 +59,29 @@ export function BuyerPanelSection({
     <div className="space-y-12">
       {/* 1. Documented Backlash Pattern Match */}
       <section aria-labelledby="backlash-heading">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2
-              id="backlash-heading"
-              className="font-display text-2xl font-semibold tracking-[-0.04em] text-[#FFFFFF]"
-            >
-              Documented pricing backlash pattern match
-            </h2>
-            <p className="mt-1 text-sm text-[#A1A4A5]">
-              Scored in Postgres via SQL metric distance (<span className="font-mono">0..75</span>)
-              plus full-text search rank (<span className="font-mono">0..25</span>).
-            </p>
-          </div>
-          {backlash && (
-            <span className="font-mono text-xs text-[#A1A4A5]">
-              {backlash.cached ? "CACHE_HIT" : "FRESH_SQL"} / POST /api/backlash-match
-            </span>
-          )}
+        <div className="space-y-2">
+          <h2
+            id="backlash-heading"
+            className="font-display text-2xl font-semibold tracking-[-0.04em] text-[#FFFFFF]"
+          >
+            Documented pricing backlash pattern match
+          </h2>
+          <details className="group">
+            <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[13px] text-[#A1A4A5] transition-colors duration-150 ease-out hover:text-[#FFFFFF]">
+              <span className="underline underline-offset-4">How this was scored</span>
+            </summary>
+            <div className="mt-1 rounded-[16px] border border-[#292D30] bg-[#000000] p-4 text-[13px] text-[#A1A4A5] space-y-1.5">
+              <p>
+                Scored in Postgres via SQL metric distance (<span className="font-mono">0..75</span>)
+                plus full-text search rank (<span className="font-mono">0..25</span>).
+              </p>
+              {backlash && (
+                <p className="font-mono text-xs text-[#F0F0F0]">
+                  {backlash.cached ? "CACHE_HIT" : "FRESH_SQL"} / POST /api/backlash-match
+                </p>
+              )}
+            </div>
+          </details>
         </div>
 
         {backlashError && (
@@ -116,7 +121,7 @@ export function BuyerPanelSection({
                       {m.patternMatchScore.toFixed(1)}/100
                     </span>
                   </div>
-                  <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
+                  <p className="mt-1.5 font-mono text-[13px] text-[#A1A4A5] tabular-nums">
                     metric {m.metricScore.toFixed(1)}/75 + text {m.textScore.toFixed(1)}/25
                   </p>
                   <p className="mt-3 text-sm font-medium text-[#F0F0F0]">{m.title}</p>
@@ -177,18 +182,20 @@ export function BuyerPanelSection({
           </button>
         </div>
 
-        <p className="mt-4 rounded-[16px] border border-[#292D30] bg-[#000000] px-4 py-3 text-xs leading-relaxed text-[#A1A4A5]">
-          {buyerPanel?.privacyNote ??
-            "When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs."}{" "}
+        <div className="mt-4 rounded-[16px] border border-[#292D30] bg-[#000000] px-4 py-3 text-[13px] leading-relaxed text-[#A1A4A5]">
+          <p>
+            {buyerPanel?.privacyNote ??
+              "When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs."}
+          </p>
           <a
             href="https://docs.netlify.com/build/ai-gateway/overview/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-mono text-[#F0F0F0] underline underline-offset-4 hover:text-[#FFFFFF]"
+            className="mt-1 inline-flex min-h-[44px] items-center font-mono text-xs text-[#F0F0F0] underline underline-offset-4 hover:text-[#FFFFFF]"
           >
             Netlify AI Gateway docs
           </a>
-        </p>
+        </div>
 
         {buyerPanel?.notice && (
           <div className="mt-3 rounded-[6px] border border-[#292D30] bg-[#000000] px-4 py-3 text-xs text-[#F0F0F0]">
@@ -251,7 +258,7 @@ export function BuyerPanelSection({
                       </p>
                       <div className="flex flex-wrap items-center gap-2 pt-0.5">
                         <ChurnRiskTag risk={p.churnRisk} />
-                        <span className="font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+                        <span className="font-mono text-xs text-[#A1A4A5] tabular-nums">
                           {p.status} / {p.cached ? "cached" : "live"} / {p.latencyMs}ms
                         </span>
                       </div>

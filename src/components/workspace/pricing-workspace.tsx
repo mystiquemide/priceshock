@@ -371,7 +371,7 @@ export function PricingWorkspace() {
               {sim?.cohort.name ?? "Synthetic Sample Cohort (50 B2B AI SaaS Accounts)"}
             </span>
             {sim && !sim.cohort.isSynthetic && (
-              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#292D30] px-2 py-0.5 font-mono text-[11px] text-[#A1A4A5]">
+              <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#292D30] px-2 py-0.5 font-mono text-xs text-[#A1A4A5]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#A1A4A5]" aria-hidden="true" />
                 PRIVATE_24H
               </span>
@@ -471,7 +471,7 @@ export function PricingWorkspace() {
       {/* KPI Strip: Leads with Grandfathering Window Cost, then Steady-State MRR, During-Window MRR, Gross Margin, Bill Shock */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Grandfathering cap cost</p>
+          <p className="text-[13px] text-[#A1A4A5]">Grandfathering cap cost</p>
           <p
             className={`mt-2 font-mono text-xl font-medium tabular-nums ${
               kpis && kpis.grandfatherCostMonthly > 0 ? "text-[#00E5FF]" : "text-[#FFFFFF]"
@@ -479,7 +479,7 @@ export function PricingWorkspace() {
           >
             {kpis ? `${formatCurrency(kpis.grandfatherCostMonthly)}/mo` : "..."}
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+          <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
             {kpis
               ? capActive
                 ? `${formatCurrency(kpis.grandfatherTotalWindowCost)} / ${params.grandfatherMonths}m (${kpis.grandfatheredCount} protected)`
@@ -489,12 +489,12 @@ export function PricingWorkspace() {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Steady-state MRR (post-window)</p>
+          <p className="text-[13px] text-[#A1A4A5]">Steady-state MRR (post-window)</p>
           <p className="mt-2 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
             {kpis ? formatCurrency(kpis.projectedMrrSteadyState) : "..."}
           </p>
           <p
-            className={`mt-1.5 font-mono text-[11px] tabular-nums ${
+            className={`mt-1.5 font-mono text-xs tabular-nums ${
               kpis && kpis.netMrrDeltaSteadyState >= 0 ? "text-[#34D399]" : "text-[#F87171]"
             }`}
           >
@@ -505,12 +505,12 @@ export function PricingWorkspace() {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">During-window MRR</p>
+          <p className="text-[13px] text-[#A1A4A5]">During-window MRR</p>
           <p className="mt-2 font-mono text-xl font-medium text-[#F0F0F0] tabular-nums">
             {kpis ? formatCurrency(kpis.projectedMrrDuringWindow) : "..."}
           </p>
           <p
-            className={`mt-1.5 font-mono text-[11px] tabular-nums ${
+            className={`mt-1.5 font-mono text-xs tabular-nums ${
               kpis && kpis.netMrrDeltaDuringWindow >= 0 ? "text-[#34D399]" : "text-[#F87171]"
             }`}
           >
@@ -521,11 +521,11 @@ export function PricingWorkspace() {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Projected gross margin</p>
+          <p className="text-[13px] text-[#A1A4A5]">Projected gross margin</p>
           <p className="mt-2 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
             {kpis ? `${kpis.projectedGrossMarginDuringWindowPct.toFixed(1)}%` : "..."}
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+          <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
             {kpis
               ? `steady ${kpis.projectedGrossMarginSteadyStatePct.toFixed(1)}% / now ${kpis.currentGrossMarginPct.toFixed(1)}%`
               : ""}
@@ -533,7 +533,7 @@ export function PricingWorkspace() {
         </div>
 
         <div className="rounded-[16px] border border-[#292D30] bg-[#000000] p-5">
-          <p className="text-xs text-[#A1A4A5]">Bill shock (&gt;+35%)</p>
+          <p className="text-[13px] text-[#A1A4A5]">Bill shock (&gt;+35%)</p>
           <p
             className={`mt-2 font-mono text-xl font-medium tabular-nums ${
               kpis && kpis.billShockCount > 0 ? "text-[#F87171]" : "text-[#34D399]"
@@ -541,7 +541,7 @@ export function PricingWorkspace() {
           >
             {kpis ? `${kpis.billShockCount} accounts` : "..."}
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+          <p className="mt-1.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
             {kpis
               ? `break-even churn ${kpis.breakEvenChurnDuringWindowPct.toFixed(1)}%`
               : ""}
@@ -906,7 +906,7 @@ export function PricingWorkspace() {
                                     <p className="text-sm font-medium text-[#FFFFFF]">
                                       {acc.accountName}
                                     </p>
-                                    <p className="text-[11px] text-[#A1A4A5]">{acc.segment}</p>
+                                    <p className="text-xs text-[#A1A4A5]">{acc.segment}</p>
                                   </td>
                                   <td className="py-3 pr-3 text-right font-mono text-[#A1A4A5] tabular-nums">
                                     {acc.monthlyCredits.toLocaleString()}
@@ -978,7 +978,7 @@ export function PricingWorkspace() {
                                     </span>
                                     {acc.accountName}
                                   </p>
-                                  <p className="mt-0.5 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+                                  <p className="mt-0.5 font-mono text-xs text-[#A1A4A5] tabular-nums">
                                     {acc.segment} / {acc.monthlyCredits.toLocaleString()} credits/mo
                                   </p>
                                 </div>

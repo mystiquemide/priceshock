@@ -67,25 +67,23 @@ const WORKFLOW_ROWS = [
 
 export default function LandingPage() {
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 space-y-24 ps-enter">
+    <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-16 space-y-16 sm:space-y-24 ps-enter">
       {/* 1. Asymmetric Opening Statement + Live Sample Proof Panel */}
-      <section aria-labelledby="hero-heading" className="grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-start">
-        <div className="min-w-0 space-y-6">
+      <section aria-labelledby="hero-heading" className="grid gap-8 sm:gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-start">
+        <div className="min-w-0 space-y-4 sm:space-y-6">
           <h1
             id="hero-heading"
-            className="font-serif text-4xl font-normal leading-[1.1] tracking-[-0.01em] text-[#FFFFFF] sm:text-5xl"
+            className="font-serif text-[28px] font-normal leading-[1.15] tracking-[-0.01em] text-[#FFFFFF] sm:text-5xl sm:leading-[1.1]"
           >
             Price the migration before renewal emails trigger churn.
           </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-[#F0F0F0]">
-            PriceShock replays flat-seat to hybrid pricing migrations in Netlify Database
-            Postgres. Load the 50-account synthetic sample cohort or upload your own CSV to
-            measure steady-state MRR, grandfathering cap costs, and account-level bill shock
-            before customers see a new invoice.
+          <p className="max-w-xl text-sm leading-relaxed text-[#F0F0F0] sm:text-base">
+            Replay seat-to-hybrid pricing migrations in Postgres over a 50-account sample cohort
+            or your own CSV. Measure grandfathering cap cost and bill shock before launch.
           </p>
 
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="pt-1">
             <Link
               href="/workspace"
               className="ps-ghost-btn inline-flex min-h-[44px] items-center gap-2 px-5 text-sm font-medium"
@@ -93,12 +91,6 @@ export default function LandingPage() {
               <span>Open simulator</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <a
-              href="/api/health"
-              className="inline-flex min-h-[44px] items-center font-mono text-xs text-[#A1A4A5] transition-colors duration-150 ease-out hover:text-[#FFFFFF]"
-            >
-              GET /api/health
-            </a>
           </div>
         </div>
 
@@ -116,19 +108,19 @@ export default function LandingPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
               <div className="space-y-1.5">
-                <p className="font-mono text-xs text-[#A1A4A5]">UNCAPPED_HYBRID</p>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#F87171]">
+                <p className="font-mono text-[13px] text-[#A1A4A5]">UNCAPPED_HYBRID</p>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#F87171]">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#F87171]" aria-hidden="true" />
                   <span>BILL_SHOCK</span>
                 </span>
               </div>
               <div>
-                <p className="text-xs text-[#A1A4A5]">Steady-state MRR</p>
+                <p className="text-[13px] text-[#A1A4A5]">Steady-state MRR</p>
                 <p className="mt-1 font-mono text-xl font-medium text-[#FFFFFF] tabular-nums">
                   $37,349.50
                 </p>
               </div>
-              <div className="space-y-1 font-mono text-xs tabular-nums">
+              <div className="space-y-1 font-mono text-[13px] tabular-nums">
                 <p className="text-[#F87171]">9 accounts &gt;+35% increase</p>
                 <p className="text-[#A1A4A5]">Cap cost: $0.00/mo</p>
               </div>
@@ -136,26 +128,26 @@ export default function LandingPage() {
 
             <div className="min-w-0 rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
               <div className="space-y-1.5">
-                <p className="font-mono text-xs text-[#A1A4A5]">CAP_+20%_6MO</p>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#34D399]">
+                <p className="font-mono text-[13px] text-[#A1A4A5]">CAP_+20%_6MO</p>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#34D399]">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#34D399]" aria-hidden="true" />
                   <span>SAFE</span>
                 </span>
               </div>
               <div>
-                <p className="text-xs text-[#A1A4A5]">Grandfathering cap cost</p>
+                <p className="text-[13px] text-[#A1A4A5]">Grandfathering cap cost</p>
                 <p className="mt-1 font-mono text-xl font-medium text-[#00E5FF] tabular-nums">
                   $4,566.60/mo
                 </p>
               </div>
-              <div className="space-y-1 font-mono text-xs tabular-nums">
+              <div className="space-y-1 font-mono text-[13px] tabular-nums">
                 <p className="text-[#F0F0F0]">$27,399.60 over 6 months</p>
                 <p className="text-[#34D399]">0 accounts in bill shock</p>
               </div>
             </div>
           </div>
 
-          <p className="font-mono text-xs text-[#A1A4A5] tabular-nums">
+          <p className="font-mono text-[13px] text-[#A1A4A5] tabular-nums">
             During-window MRR: <span className="text-[#F0F0F0]">$32,782.90</span> / Post-window
             steady state: <span className="text-[#FFFFFF]">$37,349.50</span>
           </p>
@@ -183,7 +175,7 @@ export default function LandingPage() {
           </p>
         </div>
 
-        <div className="rounded-[24px] border border-[#292D30] bg-[#000000] p-8">
+        <div className="min-w-0 rounded-[24px] border border-[#292D30] bg-[#000000] p-6 sm:p-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-[#292D30]">
             <h3 className="font-display text-xl font-semibold tracking-[-0.04em] text-[#FFFFFF]">
               One rule change, opposite outcomes
@@ -191,8 +183,9 @@ export default function LandingPage() {
             <span className="font-mono text-xs text-[#A1A4A5]">synthetic_50 sample</span>
           </div>
 
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
+          {/* Desktop / Tablet Table */}
+          <div className="mt-4 hidden sm:block overflow-x-auto">
+            <table className="w-full border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-[#292D30] text-[#A1A4A5]">
                   <th className="py-2.5 pr-3 font-medium">Account</th>
@@ -207,7 +200,7 @@ export default function LandingPage() {
                   <tr key={acc.id}>
                     <td className="py-3.5 pr-3">
                       <p className="text-sm font-medium text-[#FFFFFF]">{acc.name}</p>
-                      <p className="font-mono text-[11px] text-[#A1A4A5]">
+                      <p className="font-mono text-xs text-[#A1A4A5]">
                         {acc.id} / {acc.segment}
                       </p>
                     </td>
@@ -231,7 +224,7 @@ export default function LandingPage() {
                           style={{ backgroundColor: acc.color }}
                           aria-hidden="true"
                         />
-                        <span className="font-mono text-[11px]" style={{ color: acc.color }}>
+                        <span className="font-mono text-xs" style={{ color: acc.color }}>
                           {acc.status}
                         </span>
                       </span>
@@ -240,6 +233,48 @@ export default function LandingPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Stacked Cards (zero horizontal overflow at 390px) */}
+          <div className="mt-4 space-y-3 sm:hidden">
+            {PROBLEM_ACCOUNTS.map((acc) => (
+              <div
+                key={acc.id}
+                className="rounded-[16px] border border-[#292D30] bg-[#000000] p-4 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-[#FFFFFF]">{acc.name}</p>
+                    <p className="font-mono text-xs text-[#A1A4A5]">
+                      {acc.id} / {acc.segment}
+                    </p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-[6px] border border-[#292D30] px-2.5 py-1">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: acc.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-xs" style={{ color: acc.color }}>
+                      {acc.status}
+                    </span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between font-mono text-[13px] tabular-nums">
+                  <span className="text-[#A1A4A5]">
+                    {acc.oldBill} -&gt;{" "}
+                    <strong className="font-medium text-[#FFFFFF]">{acc.newBill}</strong>
+                  </span>
+                  <span
+                    className={`font-medium ${
+                      acc.highlightDelta ? "text-[#00E5FF]" : "text-[#34D399]"
+                    }`}
+                  >
+                    {acc.delta}
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -365,16 +400,19 @@ export default function LandingPage() {
               On demand, PriceShock calls Anthropic, OpenAI, and Google Gemini in parallel to
               surface buyer objections, pricing loopholes, and short migration emails grounded in
               your exact SQL figures. When run, top impacted accounts and summary metrics are sent
-              to those providers; Netlify AI Gateway does not store prompts or outputs.{" "}
+              to those providers; Netlify AI Gateway does not store prompts or outputs.
+            </p>
+            <div>
               <a
                 href="https://docs.netlify.com/build/ai-gateway/overview/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-xs text-[#FFFFFF] underline underline-offset-4"
+                className="inline-flex min-h-[44px] items-center gap-1.5 font-mono text-xs text-[#FFFFFF] underline underline-offset-4 transition-colors duration-150 ease-out hover:text-[#00E5FF]"
               >
-                AI Gateway docs
+                <span>Netlify AI Gateway docs</span>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-            </p>
+            </div>
           </div>
         </div>
       </section>
