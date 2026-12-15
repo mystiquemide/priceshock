@@ -118,6 +118,7 @@ export interface BuyerPanelResponse {
   scenarioHash: string
   latencyMs: number
   privacyNote: string
+  notice?: string
 }
 
 export function formatCurrency(value: number): string {
@@ -139,4 +140,18 @@ export function formatSignedCurrency(value: number): string {
 export function formatSignedPct(value: number): string {
   const sign = value > 0 ? "+" : ""
   return `${sign}${value.toFixed(1)}%`
+}
+
+const INTERNAL_ERROR_PATTERN =
+  /netlify|database|connectionstring|getdatabase|ntl\.fyi|postgres|neon|econnrefused|relation\s+"|syntax error/i
+
+export function formatUserFacingApiError(
+  status: number,
+  rawError: unknown,
+  fallback: string
+): string {
+  if (status >= 500) return fallback
+  if (typeof rawError !== "string" || !rawError.trim()) return fallback
+  if (INTERNAL_ERROR_PATTERN.test(rawError)) return fallback
+  return rawError
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Check, Copy, Upload, X } from "lucide-react"
+import { formatUserFacingApiError } from "./types"
 
 interface UploadedCohortPayload {
   cohortId: string
@@ -74,10 +75,16 @@ export function CsvUploadModal({ open, onClose, onUploaded }: CsvUploadModalProp
           csvText,
         }),
       })
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) {
-        setError(json.error || "Upload failed.")
-        setDetails(Array.isArray(json.details) ? json.details : [])
+        setError(
+          formatUserFacingApiError(
+            res.status,
+            json.error,
+            "Couldn't upload this cohort. Try again."
+          )
+        )
+        setDetails(res.status < 500 && Array.isArray(json.details) ? json.details : [])
         return
       }
 

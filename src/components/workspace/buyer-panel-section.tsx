@@ -190,6 +190,16 @@ export function BuyerPanelSection({
           </a>
         </p>
 
+        {buyerPanel?.notice && (
+          <div className="mt-3 rounded-[6px] border border-[#292D30] bg-[#000000] px-4 py-3 text-xs text-[#F0F0F0]">
+            <span className="inline-flex items-center gap-2 font-mono text-[#60A5FA] mr-2">
+              <span className="h-2 w-2 rounded-full bg-[#60A5FA]" aria-hidden="true" />
+              CACHED_FALLBACK
+            </span>
+            <span>{buyerPanel.notice}</span>
+          </div>
+        )}
+
         {isStalePanel && buyerPanel && (
           <p className="mt-3 font-mono text-xs text-[#60A5FA]">
             SLIDERS_CHANGED: Select &quot;Stress-test updated rules&quot; to evaluate the current numbers.
@@ -231,25 +241,20 @@ export function BuyerPanelSection({
               {buyerPanel.personas.map((p) => (
                 <article
                   key={p.persona}
-                  className="flex flex-col justify-between rounded-[16px] border border-[#292D30] bg-[#000000] p-6"
+                  className="flex min-w-0 flex-col justify-between rounded-[16px] border border-[#292D30] bg-[#000000] p-6"
                 >
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-sm font-semibold text-[#FFFFFF]">{p.persona}</h3>
-                        <p className="mt-0.5 font-mono text-xs text-[#A1A4A5]">
-                          {p.provider} / {p.model}
-                        </p>
+                  <div className="min-w-0 space-y-4">
+                    <div className="space-y-2">
+                      <h3 className="text-base font-semibold text-[#FFFFFF]">{p.persona}</h3>
+                      <p className="font-mono text-xs text-[#A1A4A5] break-words">
+                        {p.provider} / {p.model}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <ChurnRiskTag risk={p.churnRisk} />
+                        <span className="font-mono text-[11px] text-[#A1A4A5] tabular-nums">
+                          {p.status} / {p.cached ? "cached" : "live"} / {p.latencyMs}ms
+                        </span>
                       </div>
-                      <ChurnRiskTag risk={p.churnRisk} />
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#A1A4A5] tabular-nums">
-                      <span>status={p.status}</span>
-                      <span>/</span>
-                      <span>{p.cached ? "cached" : "live"}</span>
-                      <span>/</span>
-                      <span>{p.latencyMs}ms</span>
                     </div>
 
                     <div>

@@ -8,6 +8,7 @@ import {
   formatCurrency,
   formatSignedCurrency,
   formatSignedPct,
+  formatUserFacingApiError,
   type SimulationKpis,
   type SimulationResult,
 } from "./types"
@@ -60,16 +61,28 @@ export function ScenarioViewer({ id }: { id: string }) {
           headers,
         })
         setStatus(res.status)
-        const json = await res.json()
+        const json = await res.json().catch(() => ({}))
 
         if (!res.ok) {
           if (res.status === 401) {
             if (explicitToken) {
-              setUnlockError(json.error || "Owner token did not match this private cohort.")
+              setUnlockError(
+                formatUserFacingApiError(
+                  res.status,
+                  json.error,
+                  "Owner token did not match this private cohort."
+                )
+              )
             }
             return
           }
-          setError(json.error || `Could not load scenario (HTTP ${res.status}).`)
+          setError(
+            formatUserFacingApiError(
+              res.status,
+              json.error,
+              "Couldn't load this scenario. Try again."
+            )
+          )
           return
         }
 

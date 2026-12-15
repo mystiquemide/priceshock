@@ -194,7 +194,7 @@ export interface BuyerPanelPayload {
 // default UNCAPPED balanced hybrid scenario ($99 base, 25k credits, $3.50/1k overage, no cap).
 export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
   mode: "precomputed-cache",
-  generatedAt: "2026-12-14T08:58:04.443Z",
+  generatedAt: "2026-12-14T15:51:11.207Z",
   personas: [
     {
       persona: "Enterprise CFO",
@@ -202,15 +202,15 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       model: "claude-haiku-4-5",
       status: "ok",
       cached: true,
-      latencyMs: 2877,
+      latencyMs: 3216,
       topObjection:
-        "No grandfathering cap means our bill could double overnight. Apex AI Holdings faces a 101.57% increase ($1,499 to $3,021.50/month). We need predictable costs, not uncapped variable billing.",
+        "I cannot accept a 101% bill increase with zero cap, zero spend controls, and zero transition period. My budget is locked for the year - this mid-cycle spike violates our procurement policy and forces me to renegotiate or leave.",
       pricingLoophole:
-        "Overage pricing at $3.50 per 1k credits with no spend cap creates open-ended liability. At scale, usage spikes trigger unlimited charges mid-year with zero protection.",
+        "We could split our 860k monthly credits across 3-4 separate legal entities, each staying under 300k credits to harvest the $99 base fee repeatedly and reduce per-unit overage rates through lower consumption tiers.",
       churnRisk: "Critical",
-      migrationEmailSubject: "Critical: Pricing changes effective next renewal",
+      migrationEmailSubject: "Bill Change Notice: $1,499 to $3,021.50/month next billing cycle",
       migrationEmailBody:
-        "Your account will transition to new pricing at next renewal with no grandfathering or spend protection. Nine of your peer accounts face bill increases of 56-101%. We recommend reviewing usage patterns and credit allocation now to plan for the new cost structure.",
+        "Your monthly bill will increase from $1,499 to $3,021.50 due to new pricing on 860,000 monthly credits. No spend cap or rate lock is included. Please confirm acceptance or contact us to discuss your account.",
     },
     {
       persona: "Power-User Champion",
@@ -218,14 +218,15 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       model: "gpt-4o-mini",
       status: "ok",
       cached: true,
-      latencyMs: 1846,
-      topObjection: "Concerns about increased billing after migration due to high adoption.",
+      latencyMs: 2897,
+      topObjection:
+        "I am frustrated that my team's heavy usage is now penalized with such a huge bill increase.",
       pricingLoophole:
-        "The new pricing model offers no caps or limits, allowing for flexible scaling without penalties.",
-      churnRisk: "Medium",
-      migrationEmailSubject: "Important Update: Upcoming Changes to Your Billing Plan",
+        "I could split our workloads across multiple base accounts to leverage more included credits without incurring overages.",
+      churnRisk: "Critical",
+      migrationEmailSubject: "Important Update to Your Billing",
       migrationEmailBody:
-        "We are migrating to a new pricing model that provides unlimited growth potential without any billing caps. This transition is designed to support your high adoption and automation workflow needs.",
+        "Your monthly bill will change from $599 to $1026.50 starting next month. This reflects updated pricing and usage tiers.",
     },
     {
       persona: "Churn-Risk SMB",
@@ -233,15 +234,15 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       model: "gemini-3.1-flash-lite",
       status: "ok",
       cached: true,
-      latencyMs: 1218,
+      latencyMs: 1198,
       topObjection:
-        "The 71% to 101% price hikes on our key accounts are unsustainable for our small team budget and create unpredictable monthly expenses.",
+        "A 93% price jump is impossible for my three-person team to absorb on our current budget. We are looking at moving our heavy processing tasks to a flat-rate provider to avoid these usage fees.",
       pricingLoophole:
-        "Our usage patterns across 9 bill-shocked accounts now exceed the included credits, forcing us into uncapped overage fees that destroy our margins.",
+        "We plan to split our workload across four separate Starter accounts to harvest the base credit allocations and stay under the new, higher-cost overage thresholds.",
       churnRisk: "Critical",
-      migrationEmailSubject: "Urgent concern regarding your new pricing structure",
+      migrationEmailSubject: "Update to your Driftwood AI monthly subscription pricing",
       migrationEmailBody:
-        "The recent price increases create unpredictable costs that our small team simply cannot absorb. We need to discuss how this shift impacts our budget immediately or we will be forced to look for alternative providers.",
+        "Your monthly subscription cost is increasing from $149 to $288 effective on your next billing cycle. This adjustment reflects our new pricing structure for the 79,000 monthly credits you utilize. Please review your account settings if you have any questions.",
     },
   ],
 }
