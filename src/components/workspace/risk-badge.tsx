@@ -1,10 +1,10 @@
 import type { RiskTier } from "./types"
 
 const TIER_STYLES: Record<RiskTier, { color: string; label: string }> = {
-  "Bill Shock": { color: "#F87171", label: "BILL_SHOCK" },
-  Watch: { color: "#60A5FA", label: "WATCH" },
-  Grandfathered: { color: "#A1A4A5", label: "GRANDFATHERED" },
-  Safe: { color: "#34D399", label: "SAFE" },
+  "Bill Shock": { color: "#F87171", label: "Bill shock" },
+  Watch: { color: "#60A5FA", label: "Watch" },
+  Grandfathered: { color: "#A1A4A5", label: "Grandfathered" },
+  Safe: { color: "#34D399", label: "Safe" },
 }
 
 export function RiskBadge({ tier }: { tier: RiskTier }) {

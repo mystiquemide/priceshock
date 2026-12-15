@@ -81,7 +81,7 @@ export function CsvUploadModal({ open, onClose, onUploaded }: CsvUploadModalProp
           formatUserFacingApiError(
             res.status,
             json.error,
-            "Couldn't upload this cohort. Try again."
+            "Couldn't upload this cohort. Check that the CSV has 1 to 500 accounts, then try again."
           )
         )
         setDetails(res.status < 500 && Array.isArray(json.details) ? json.details : [])
@@ -98,7 +98,7 @@ export function CsvUploadModal({ open, onClose, onUploaded }: CsvUploadModalProp
       setCreated(payload)
       onUploaded(payload)
     } catch {
-      setError("Network error while uploading cohort. Please retry.")
+      setError("Couldn't reach the server. Check your connection and try again.")
     } finally {
       setSubmitting(false)
     }
@@ -135,7 +135,7 @@ export function CsvUploadModal({ open, onClose, onUploaded }: CsvUploadModalProp
               Upload customer cohort CSV
             </h2>
             <p className="mt-1.5 text-sm text-[#A1A4A5]">
-              Uploaded cohorts stay private behind an owner token and delete automatically after 24 hours.
+              Uploaded cohorts and their scenarios are deleted after 24 hours.
             </p>
           </div>
           <button
@@ -167,7 +167,7 @@ export function CsvUploadModal({ open, onClose, onUploaded }: CsvUploadModalProp
 
             <div>
               <label className="block text-xs font-medium text-[#A1A4A5]">
-                Private owner token (save this if you share a scenario link)
+                Owner token. Keep it private. You need it to access, replay, or delete this uploaded cohort and its scenarios.
               </label>
               <div className="mt-2 flex items-center gap-2">
                 <code className="flex-1 overflow-x-auto rounded-[6px] border border-[#292D30] bg-[#000000] px-3 py-2.5 font-mono text-xs text-[#00E5FF]">

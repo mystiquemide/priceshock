@@ -10,7 +10,7 @@ const PROBLEM_ACCOUNTS = [
     oldBill: "$1,499.00",
     newBill: "$3,021.50",
     delta: "+101.6%",
-    status: "BILL_SHOCK",
+    status: "Bill shock",
     color: "#F87171",
     highlightDelta: true,
   },
@@ -21,7 +21,7 @@ const PROBLEM_ACCOUNTS = [
     oldBill: "$149.00",
     newBill: "$288.00",
     delta: "+93.3%",
-    status: "BILL_SHOCK",
+    status: "Bill shock",
     color: "#F87171",
     highlightDelta: true,
   },
@@ -32,7 +32,7 @@ const PROBLEM_ACCOUNTS = [
     oldBill: "$499.00",
     newBill: "$396.50",
     delta: "-20.5%",
-    status: "SAFE",
+    status: "Safe",
     color: "#34D399",
     highlightDelta: false,
   },
@@ -42,7 +42,7 @@ const WORKFLOW_ROWS = [
   {
     step: "Load cohort",
     detail:
-      "Start on the pre-seeded 50-account synthetic B2B AI SaaS cohort or upload 1 to 500 of your own accounts as a private CSV that deletes automatically after 24 hours.",
+      "Start on the pre-seeded 50-account synthetic B2B AI SaaS cohort or upload 1 to 500 of your own accounts as a private CSV. Uploaded cohorts and their scenarios are deleted after 24 hours.",
     endpoint: "POST /api/cohorts",
   },
   {
@@ -54,7 +54,7 @@ const WORKFLOW_ROWS = [
   {
     step: "Save and verify replay",
     detail:
-      "Persist any rule set and per-account rate locks to a shareable /s/[id] link. Every open runs a live SQL replay check and compares snapshotHash against replayHash.",
+      "Each time you open a saved link, PriceShock recalculates the numbers and checks them against the saved version.",
     endpoint: "POST /api/scenarios",
   },
   {
@@ -108,10 +108,10 @@ export default function LandingPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
               <div className="space-y-1.5">
-                <p className="font-mono text-[13px] text-[#A1A4A5]">UNCAPPED_HYBRID</p>
+                <p className="font-mono text-[13px] text-[#A1A4A5]">Uncapped hybrid</p>
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#F87171]">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#F87171]" aria-hidden="true" />
-                  <span>BILL_SHOCK</span>
+                  <span>Bill shock</span>
                 </span>
               </div>
               <div>
@@ -128,10 +128,10 @@ export default function LandingPage() {
 
             <div className="min-w-0 rounded-[16px] border border-[#292D30] bg-[#000000] p-5 space-y-3">
               <div className="space-y-1.5">
-                <p className="font-mono text-[13px] text-[#A1A4A5]">CAP_+20%_6MO</p>
+                <p className="font-mono text-[13px] text-[#A1A4A5]">Cap +20%, 6 months</p>
                 <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#34D399]">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-[#34D399]" aria-hidden="true" />
-                  <span>SAFE</span>
+                  <span>Safe</span>
                 </span>
               </div>
               <div>
@@ -298,13 +298,15 @@ export default function LandingPage() {
             {WORKFLOW_ROWS.map((row) => (
               <div
                 key={row.step}
-                className="grid gap-4 p-6 sm:p-8 lg:grid-cols-[220px_minmax(0,1fr)_210px] lg:items-baseline"
+                className="grid gap-3 p-6 sm:p-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-baseline"
               >
                 <h3 className="font-display text-xl font-semibold tracking-[-0.04em] text-[#FFFFFF]">
                   {row.step}
                 </h3>
-                <p className="text-sm leading-relaxed text-[#F0F0F0]">{row.detail}</p>
-                <p className="font-mono text-xs text-[#00E5FF] lg:text-right">{row.endpoint}</p>
+                <div>
+                  <p className="text-sm leading-relaxed text-[#F0F0F0]">{row.detail}</p>
+                  <p className="mt-1.5 font-mono text-xs text-[#A1A4A5]">{row.endpoint}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -430,15 +432,15 @@ export default function LandingPage() {
             >
               Test a pricing change on 50 accounts in under 10 seconds, no login required.
             </h2>
-            <p className="mt-2 font-mono text-xs text-[#A1A4A5]">
-              Pre-loaded synthetic_50 cohort ready at /workspace
+            <p className="mt-2 text-sm text-[#A1A4A5]">
+              The 50-account sample cohort is ready in the simulator.
             </p>
           </div>
           <Link
             href="/workspace"
             className="ps-ghost-btn inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-6 text-sm font-medium"
           >
-            <span>Launch simulator</span>
+            <span>Open simulator</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

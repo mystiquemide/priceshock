@@ -212,7 +212,7 @@ export function ScenarioViewer({ id }: { id: string }) {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#A1A4A5]">
           {error ||
-            "This scenario ID does not exist or its uploaded cohort expired after the 24-hour retention window."}
+            "This scenario ID does not exist. Uploaded cohorts and their scenarios are deleted after 24 hours."}
         </p>
         <div className="mt-8">
           <Link
