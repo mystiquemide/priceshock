@@ -25,28 +25,24 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
   variable: "--font-newsreader",
   display: "swap",
 })
 
 const sourceSans3 = Source_Sans_3({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-source-sans-3",
   display: "swap",
 })
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
   variable: "--font-jetbrains-mono",
   display: "swap",
 })
 
 const workSans = Work_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-work-sans",
   display: "swap",
 })
