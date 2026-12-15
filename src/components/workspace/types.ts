@@ -118,6 +118,7 @@ export interface BuyerPanelResponse {
   scenarioHash: string
   latencyMs: number
   privacyNote: string
+  notice?: string
 }
 
 export function formatCurrency(value: number): string {

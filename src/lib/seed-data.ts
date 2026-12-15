@@ -208,7 +208,7 @@ export const PRECOMPUTED_DEFAULT_BUYER_PANEL: BuyerPanelPayload = {
       pricingLoophole:
         "We could split our 860k monthly credits across 3-4 separate legal entities, each staying under 300k credits to harvest the $99 base fee repeatedly and reduce per-unit overage rates through lower consumption tiers.",
       churnRisk: "Critical",
-      migrationEmailSubject: "Bill Change Notice: $1,499 to $3,021.50/month effective [date]",
+      migrationEmailSubject: "Bill Change Notice: $1,499 to $3,021.50/month next billing cycle",
       migrationEmailBody:
         "Your monthly bill will increase from $1,499 to $3,021.50 due to new pricing on 860,000 monthly credits. No spend cap or rate lock is included. Please confirm acceptance or contact us to discuss your account.",
     },

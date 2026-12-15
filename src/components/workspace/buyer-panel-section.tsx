@@ -190,6 +190,16 @@ export function BuyerPanelSection({
           </a>
         </p>
 
+        {buyerPanel?.notice && (
+          <div className="mt-3 rounded-[6px] border border-[#292D30] bg-[#000000] px-4 py-3 text-xs text-[#F0F0F0]">
+            <span className="inline-flex items-center gap-2 font-mono text-[#60A5FA] mr-2">
+              <span className="h-2 w-2 rounded-full bg-[#60A5FA]" aria-hidden="true" />
+              CACHED_FALLBACK
+            </span>
+            <span>{buyerPanel.notice}</span>
+          </div>
+        )}
+
         {isStalePanel && buyerPanel && (
           <p className="mt-3 font-mono text-xs text-[#60A5FA]">
             SLIDERS_CHANGED: Select &quot;Stress-test updated rules&quot; to evaluate the current numbers.

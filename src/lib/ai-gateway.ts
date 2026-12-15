@@ -4,7 +4,11 @@ import { GoogleGenAI } from "@google/genai"
 import { getDatabase } from "@netlify/database"
 import { hashSecret, HttpStatusError } from "./cohort-auth"
 import { ensureDatabaseReady } from "./db"
-import type { BuyerPanelPayload, BuyerPersonaResult } from "./seed-data"
+import {
+  PRECOMPUTED_DEFAULT_BUYER_PANEL,
+  type BuyerPanelPayload,
+  type BuyerPersonaResult,
+} from "./seed-data"
 import type { SimulationResult } from "./simulation"
 
 export interface BuyerPanelResponse extends BuyerPanelPayload {
@@ -12,6 +16,7 @@ export interface BuyerPanelResponse extends BuyerPanelPayload {
   scenarioHash: string
   latencyMs: number
   privacyNote: string
+  notice?: string
 }
 
 interface ParsedPersonaJson {
@@ -29,8 +34,26 @@ const MODELS = {
 } as const
 
 const LIVE_RATE_LIMIT_MAX_PER_HOUR = 10
+const DAILY_LIVE_CAP = 20
 const PRIVACY_NOTE =
   "When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs."
+
+async function tryConsumeDailyLiveBudget(): Promise<boolean> {
+  const { pool } = getDatabase()
+  const dayKey = `global_daily_${new Date().toISOString().slice(0, 10)}`
+
+  const res = await pool.query(
+    `INSERT INTO ai_rate_limits (ip_hash, window_start, request_count)
+     VALUES ($1, NOW(), 1)
+     ON CONFLICT (ip_hash) DO UPDATE SET
+       request_count = ai_rate_limits.request_count + 1
+     RETURNING request_count`,
+    [dayKey]
+  )
+
+  const count = Number(res.rows[0]?.request_count ?? 1)
+  return count <= DAILY_LIVE_CAP
+}
 
 async function enforceLiveIpRateLimit(clientIp: string): Promise<void> {
   const { pool } = getDatabase()
@@ -91,7 +114,24 @@ export async function getOrRunBuyerPanel(
     }
   }
 
-  // 2. Enforce per-IP rate limit on live (uncached) AI Gateway calls
+  // 2. Enforce global 20/day live AI budget first; fall back cleanly to cached default panel
+  const withinDailyBudget = await tryConsumeDailyLiveBudget()
+  if (!withinDailyBudget) {
+    return {
+      ...PRECOMPUTED_DEFAULT_BUYER_PANEL,
+      personas: PRECOMPUTED_DEFAULT_BUYER_PANEL.personas.map((p) => ({
+        ...p,
+        cached: true,
+      })),
+      cached: true,
+      scenarioHash: simulation.scenarioHash,
+      latencyMs: Date.now() - t0,
+      privacyNote: PRIVACY_NOTE,
+      notice: `Daily live AI budget reached (${DAILY_LIVE_CAP} new scenarios/day). Showing the cached default buyer panel.`,
+    }
+  }
+
+  // 3. Enforce per-IP hourly rate limit on live (uncached) AI Gateway calls
   await enforceLiveIpRateLimit(clientIp)
 
   // 3. Build grounded context with explicit cap AND per-account lock facts
@@ -229,7 +269,7 @@ function buildPersonaPrompt(
     `2. pricingLoophole: Describe ONE concrete, realistic way ${account.accountName} could game, arbitrage, or escape the new pricing structure (for example: splitting workloads across multiple base accounts to harvest included credits, caching/batching calls outside the platform, or moving heavy jobs to a flat-rate rival).`,
     `3. migrationEmailSubject & migrationEmailBody: Write a short, plain, honest VENDOR-TO-CUSTOMER email addressed to ${account.accountName} that the vendor could actually send (2 to 3 crisp sentences max). State the real old/new bill numbers plainly. No marketing hype or ad language.`,
     `4. Only mention a grandfathering cap, account lock, or transition window if grandfatherCapActive is true or accountLocked is true. If neither is true, do NOT offer or imply any cap, spend cap, discount, or transition buffer.`,
-    `5. Never use em dashes.`,
+    `5. Never use em dashes and never use bracket placeholders like [date] or [name]; write "next billing cycle" instead.`,
     `Respond ONLY with valid minified JSON matching:`,
     `{"topObjection":"string (max 200 chars)","pricingLoophole":"string (max 200 chars)","churnRisk":"Low|Medium|High|Critical","migrationEmailSubject":"string (max 80 chars)","migrationEmailBody":"string (2-3 sentences max)"}`,
     `Account Data: ${contextBlock}`,
