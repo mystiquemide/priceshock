@@ -1,5 +1,7 @@
 # PriceShock
 
+[![CI](https://github.com/mystiquemide/priceshock/actions/workflows/ci.yml/badge.svg)](https://github.com/mystiquemide/priceshock/actions/workflows/ci.yml)
+
 **Every SaaS pricing change looks great in a spreadsheet - until your biggest customer's bill doubles.**
 
 When a software team moves from flat per-seat subscriptions to hybrid or credit-based pricing, two bad things happen in the dark: heavy power accounts get slammed with surprise >35% bill spikes, and nobody knows what protecting them with a grandfathering cap will actually cost until renewal emails start bouncing back.
