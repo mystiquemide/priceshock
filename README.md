@@ -10,6 +10,8 @@ When a software team moves from flat per-seat subscriptions to hybrid or credit-
 - **Featured Primitive:** Netlify Database (`@netlify/database`, serverless Postgres)
 - **AI Layer:** Netlify AI Gateway (zero external keys; [Netlify AI Gateway does not store prompts or outputs](https://docs.netlify.com/build/ai-gateway/overview/))
 
+![PriceShock Pricing Migration Simulator Workspace](docs/workspace-preview.png)
+
 ---
 
 ## What Happens When You Drag the Slider
@@ -84,7 +86,7 @@ All billing math runs inside parameterized Postgres SQL in [src/lib/simulation.t
 Netlify's managed serverless Postgres (`getDatabase()` over `NETLIFY_DB_URL`) powers storage, computation, search, privacy, and caching across 7 tables: `cohorts`, `accounts` (`UNIQUE (cohort_id, account_name)`), `scenarios`, `backlash_cases` (stored `search_tsv TSVECTOR`), `buyer_panel_cache`, `backlash_query_cache`, and `ai_rate_limits`.
 
 - **Race-Free Seeding & Migrations:** The 50-account synthetic sample cohort (`default-synthetic-50`, `isSynthetic: true`) seeds inside one Postgres transaction (`INSERT INTO cohorts ... ON CONFLICT DO NOTHING RETURNING id`), inserting accounts only when the cohort is created. Migrations live in `netlify/database/migrations/`.
-- **Upload Privacy & 24h TTL:** `GET /api/cohorts` lists only synthetic cohorts publicly. `POST /api/cohorts` returns a random `ownerToken` (`ps_tok_...`, stored hashed) required via `x-owner-token` for simulate, scenario, backlash, and buyer-panel calls on uploaded cohorts. Uploads auto-delete after 24 hours (or immediately via `DELETE /api/cohorts`).
+- **Upload Privacy & 24h TTL:** `GET /api/cohorts` lists only synthetic cohorts publicly. `POST /api/cohorts` returns a random `ownerToken` (`ps_tok_...`, stored hashed) required via `x-owner-token` for simulate, scenario, backlash, and buyer-panel calls on uploaded cohorts. Uploaded cohorts and their scenarios are purged on the next request after 24 hours (or immediately via `DELETE /api/cohorts`).
 - **Saved Scenarios & Replay Check:** `POST /api/scenarios` stores a verified snapshot under a 96-bit ID (`ps_<24hex>`). `GET /api/scenarios/[id]` returns both the stored `snapshot` and a live `replayCheck` (`matched`, `snapshotHash`, `replayHash`, `recomputedKpis`).
 
 ### API Routes
@@ -108,7 +110,7 @@ Netlify's managed serverless Postgres (`getDatabase()` over `NETLIFY_DB_URL`) po
 - **Churn-Risk SMB:** Google Gemini `gemini-3.1-flash-lite`
 
 - **Cached vs. Live:** Responses cache in Postgres `buyer_panel_cache` by SHA-256 `scenarioHash`. The default uncapped scenario ships precomputed (**15-26ms** measured live, 0 credits). Uncached custom scenarios run live parallel Gateway calls (**3.5-4.1s** measured live; repeat calls hit Postgres cache in **15-30ms**) and return per-persona `model`, `status`, `cached`, and `latencyMs`.
-- **Rate Limit & Guardrails:** Live uncached calls are limited to **10 per IP per hour** (`ai_rate_limits`); cached hits are unlimited. Prompts pass exact `grandfatherCapActive`, cap %, and window facts so models never invent a cap when uncapped. Failed providers degrade cleanly to a deterministic fallback.
+- **Rate Limit & Guardrails:** Live uncached calls are limited to a **global 20/day cap** (falling back cleanly to the cached default buyer panel with a plain notice once reached) and **10 per IP per hour** (`ai_rate_limits`); cached hits are unlimited. Prompts pass exact `grandfatherCapActive`, cap %, and window facts so models never invent a cap when uncapped. Failed providers degrade cleanly to a deterministic fallback.
 - **Data Handling:** When you run the buyer panel, the top impacted accounts and summary metrics from your cohort are sent to Anthropic, OpenAI, and Google through Netlify AI Gateway; the gateway itself does not store prompts or outputs ([Netlify AI Gateway docs](https://docs.netlify.com/build/ai-gateway/overview/)).
 
 ---

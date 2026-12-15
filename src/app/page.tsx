@@ -42,7 +42,7 @@ const WORKFLOW_ROWS = [
   {
     step: "Load cohort",
     detail:
-      "Start on the pre-seeded 50-account synthetic B2B AI SaaS cohort or upload 1 to 500 of your own accounts as a private CSV. Uploaded cohorts and their scenarios are deleted after 24 hours.",
+      "Start on the pre-seeded 50-account synthetic B2B AI SaaS cohort or upload 1 to 500 of your own accounts as a private CSV. Uploaded cohorts and their scenarios are purged on the next request after 24 hours.",
     endpoint: "POST /api/cohorts",
   },
   {

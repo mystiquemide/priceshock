@@ -135,7 +135,7 @@ export function CsvUploadModal({ open, onClose, onUploaded }: CsvUploadModalProp
               Upload customer cohort CSV
             </h2>
             <p className="mt-1.5 text-sm text-[#A1A4A5]">
-              Uploaded cohorts and their scenarios are deleted after 24 hours.
+              Uploaded cohorts and their scenarios are purged on the next request after 24 hours.
             </p>
           </div>
           <button

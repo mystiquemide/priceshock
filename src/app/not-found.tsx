@@ -11,7 +11,7 @@ export default function NotFound() {
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#A1A4A5]">
           The page doesn&apos;t exist, or the saved scenario is gone. Uploaded cohorts and their
-          scenarios are deleted after 24 hours.
+          scenarios are purged on the next request after 24 hours.
         </p>
         <div className="mt-8">
           <Link
